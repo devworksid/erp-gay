@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 400" role="img" aria-label="Ilustrasi email pemulihan akun dengan kunci">
+  <!-- lantai -->
+  <ellipse cx="240" cy="360" rx="190" ry="14" fill="#E2E8F0"/>
+
+  <!-- kartu latar -->
+  <rect x="44" y="60" width="110" height="64" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <rect x="60" y="78" width="64" height="8" rx="4" fill="#CBD5E1"/>
+  <rect x="60" y="96" width="44" height="8" rx="4" fill="#E2E8F0"/>
+
+  <rect x="340" y="80" width="96" height="56" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <circle cx="364" cy="108" r="12" fill="#1E40AF"/>
+  <path d="M358 108 l4 4 l8 -9" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="384" y="102" width="38" height="7" rx="3.5" fill="#CBD5E1"/>
+
+  <!-- amplop belakang -->
+  <rect x="110" y="170" width="260" height="170" rx="10" fill="#1E3A8A"/>
+  <!-- tutup amplop terbuka -->
+  <path d="M110 180 L240 96 L370 180 Z" fill="#1E40AF"/>
+
+  <!-- surat -->
+  <rect x="140" y="120" width="200" height="170" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <rect x="162" y="142" width="96" height="9" rx="4.5" fill="#1E293B"/>
+  <rect x="162" y="162" width="156" height="7" rx="3.5" fill="#CBD5E1"/>
+  <rect x="162" y="176" width="130" height="7" rx="3.5" fill="#CBD5E1"/>
+  <rect x="162" y="198" width="70" height="18" rx="4" fill="#1E40AF"/>
+
+  <!-- kantong depan amplop -->
+  <path d="M110 220 L240 290 L370 220 V330 a10 10 0 0 1 -10 10 H120 a10 10 0 0 1 -10 -10 Z" fill="#2563EB"/>
+  <path d="M110 330 L210 268 M370 330 L270 268" stroke="#1E3A8A" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- kunci -->
+  <g transform="translate(328 236) rotate(-30)">
+    <circle cx="0" cy="0" r="26" fill="#F59E0B"/>
+    <circle cx="0" cy="0" r="10" fill="#FFFFFF"/>
+    <rect x="22" y="-7" width="76" height="14" rx="4" fill="#F59E0B"/>
+    <rect x="72" y="5" width="10" height="16" rx="2" fill="#F59E0B"/>
+    <rect x="88" y="5" width="10" height="12" rx="2" fill="#F59E0B"/>
+  </g>
+</svg>
