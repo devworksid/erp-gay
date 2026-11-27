@@ -7,6 +7,7 @@ use App\Http\Controllers\Asm\ConsignmentReturnController as AsmConsignmentReturn
 use App\Http\Controllers\Asm\DashboardController as AsmDashboardController;
 use App\Http\Controllers\Asm\MappingTaskController as AsmMappingTaskController;
 use App\Http\Controllers\Asm\OrderController as AsmOrderController;
+use App\Http\Controllers\Asm\OrderRecapController as AsmOrderRecapController;
 use App\Http\Controllers\Asm\ProfileController as AsmProfileController;
 use App\Http\Controllers\Asm\SalesAccountController as AsmSalesAccountController;
 use App\Http\Controllers\Asm\SalesRotationController as AsmSalesRotationController;
@@ -218,6 +219,13 @@ Route::prefix('asm')
         Route::post('/orders/create/{outlet}', [AsmOrderController::class, 'store'])->whereNumber('outlet')->name('orders.store');
         Route::get('/orders/{order}', [AsmOrderController::class, 'show'])->whereNumber('order')->name('orders.show');
         Route::post('/orders/{order}/cancel', [AsmOrderController::class, 'cancel'])->whereNumber('order')->name('orders.cancel');
+
+        // Rekap Order: verifikasi order Sales di area ASM (proses akhir hari).
+        Route::get('/rekap-order', [AsmOrderRecapController::class, 'index'])->name('order-recap.index');
+        Route::get('/rekap-order/{order}', [AsmOrderRecapController::class, 'show'])->whereNumber('order')->name('order-recap.show');
+        Route::post('/rekap-order/{order}/validasi', [AsmOrderRecapController::class, 'verify'])->whereNumber('order')->name('order-recap.verify');
+        Route::post('/rekap-order/{order}/tolak', [AsmOrderRecapController::class, 'reject'])->whereNumber('order')->name('order-recap.reject');
+        Route::post('/rekap-order/validasi-massal', [AsmOrderRecapController::class, 'verifyBulk'])->name('order-recap.verify-bulk');
 
         // Konsinyasi (logika di ConsignmentService, dipakai bersama Sales & Report): Titip, Stok,
         // Lapor terjual, Pembayaran, Retur. Semua form menerima ?visit={id} opsional.

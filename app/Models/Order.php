@@ -193,9 +193,9 @@ class Order extends Model
     public function scopeForArea(Builder $query, int|string|array $areaId): void
     {
         if (is_array($areaId)) {
-            $query->whereIn('area_id', $areaId);
+            $query->whereIn($query->qualifyColumn('area_id'), $areaId);
         } else {
-            $query->where('area_id', $areaId);
+            $query->where($query->qualifyColumn('area_id'), $areaId);
         }
     }
 
