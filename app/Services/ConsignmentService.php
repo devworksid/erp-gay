@@ -126,33 +126,93 @@ class ConsignmentService
     /**
      * Buat dokumen lapor terjual. Qty per produk <= availableStock; harga = harga titip terakhir.
      *
+     * Pembayaran: 0 <= nominal <= total terjual (dan <= sisa tagihan saat divalidasi).
+     * Nominal 0 = terjual tapi belum dibayar: tanggal & bukti diabaikan, seluruh nilai menjadi
+     * piutang (dilunasi lewat Kasir). Nominal > 0: tanggal & bukti wajib; saat dokumen
+     * divalidasi, pembayaran dicatat ke consignment_payments.
+     *
      * @param  array<int|string, int|string>  $items  [product_id => qty]
      *
      * @throws ValidationException
      */
-    public function createLapor(User $by, Outlet $outlet, array $items, ?Visit $visit = null, ?string $notes = null): ConsignmentDocument
-    {
+    public function createLapor(
+        User $by,
+        Outlet $outlet,
+        array $items,
+        ?Visit $visit = null,
+        ?string $notes = null,
+        int $paymentAmount = 0,
+        ?string $paidAt = null,
+        ?UploadedFile $paymentProof = null,
+        ?string $paymentNotes = null
+    ): ConsignmentDocument {
         $items = $this->normalizeItems($items);
 
-        return DB::transaction(function () use ($by, $outlet, $items, $visit, $notes) {
-            [$outlet, $visit] = $this->lockContext($by, $outlet, $visit);
-            $stocks = $this->lockOutletStocks($outlet, $items);
+        if ($paymentAmount < 0) {
+            throw ValidationException::withMessages(['payment_amount' => 'Nominal pembayaran tidak boleh negatif.']);
+        }
 
-            $document = $this->newDocument(ConsignmentDocumentType::Lapor, $by, $outlet, $visit, ['notes' => $this->clean($notes)]);
-
-            $total = 0;
-            foreach ($items as $productId => $qty) {
-                $total += $this->addItem($document, $productId, $qty, (int) $stocks[$productId]->unit_price);
+        if ($paymentAmount === 0) {
+            $paidAt = null;
+            $proofPath = null;
+        } else {
+            if ($paidAt === null) {
+                throw ValidationException::withMessages(['paid_at' => 'Tanggal pembayaran wajib diisi bila ada pembayaran.']);
+            }
+            if ($paymentProof === null) {
+                throw ValidationException::withMessages(['payment_proof' => 'Bukti pembayaran (nota lunas) wajib diunggah bila ada pembayaran.']);
             }
 
-            $document->update(['total' => $total]);
-
-            if ($by->isAsm()) {
-                $this->validate($document, $by);
+            $today = CarbonImmutable::now(ConsignmentDocument::TIMEZONE)->toDateString();
+            $date = CarbonImmutable::createFromFormat('!Y-m-d', $paidAt, ConsignmentDocument::TIMEZONE);
+            if ($date === false || $date->toDateString() !== $paidAt) {
+                throw ValidationException::withMessages(['paid_at' => 'Tanggal pembayaran tidak valid.']);
+            }
+            if ($paidAt > $today) {
+                throw ValidationException::withMessages(['paid_at' => 'Tanggal pembayaran tidak boleh di masa depan.']);
             }
 
-            return $document->fresh(ConsignmentDocument::DETAIL_RELATIONS);
-        });
+            $proofPath = $this->storeProof($paymentProof, $by);
+        }
+
+        try {
+            return DB::transaction(function () use ($by, $outlet, $items, $visit, $notes, $paymentAmount, $paidAt, $proofPath, $paymentNotes) {
+                [$outlet, $visit] = $this->lockContext($by, $outlet, $visit);
+                $stocks = $this->lockOutletStocks($outlet, $items);
+
+                $document = $this->newDocument(ConsignmentDocumentType::Lapor, $by, $outlet, $visit, [
+                    'notes' => $this->clean($notes),
+                    'payment_amount' => $paymentAmount,
+                    'paid_at' => $paidAt,
+                    'payment_proof_path' => $proofPath,
+                    'payment_notes' => $this->clean($paymentNotes),
+                ]);
+
+                $total = 0;
+                foreach ($items as $productId => $qty) {
+                    $total += $this->addItem($document, $productId, $qty, (int) $stocks[$productId]->unit_price);
+                }
+
+                if ($paymentAmount > $total) {
+                    throw ValidationException::withMessages([
+                        'payment_amount' => 'Nominal pembayaran melebihi total terjual ('.ConsignmentDocument::rupiah($total).').',
+                    ]);
+                }
+
+                $document->update(['total' => $total]);
+
+                if ($by->isAsm()) {
+                    $this->validate($document, $by);
+                }
+
+                return $document->fresh(ConsignmentDocument::DETAIL_RELATIONS);
+            });
+        } catch (Throwable $e) {
+            if ($proofPath !== null) {
+                Storage::disk(self::disk())->delete($proofPath);
+            }
+            throw $e;
+        }
     }
 
     /**
@@ -782,6 +842,9 @@ class ConsignmentService
     /**
      * Lapor/retur tervalidasi: kurangi stok konsinyasi outlet. Retur kondisi baik kembali
      * ke stok area (konsinyasi_kembali, reference = dokumen); rusak tidak kembali.
+     *
+     * Lapor dengan nominal > 0: pembayaran dicatat ke consignment_payments (sinkron dengan Kasir).
+     * Nominal 0: tidak ada pembayaran; seluruh total menjadi piutang yang dilunasi lewat Kasir.
      */
     private function applyOutletOut(ConsignmentDocument $document, User $by, bool $isRetur): void
     {
@@ -813,6 +876,50 @@ class ConsignmentService
                     $by,
                 );
             }
+        }
+
+        $amount = (int) $document->payment_amount;
+        if (! $isRetur && $amount > 0) {
+            if ($document->paid_at === null || $document->payment_proof_path === null) {
+                throw ValidationException::withMessages([
+                    'payment' => 'Tanggal dan bukti pembayaran wajib ada bila nominal pembayaran lebih dari 0.',
+                ]);
+            }
+            if ($amount > (int) $document->total) {
+                throw ValidationException::withMessages([
+                    'payment' => 'Nominal pembayaran melebihi total terjual ('.ConsignmentDocument::rupiah((int) $document->total).').',
+                ]);
+            }
+
+            // Nominal <= sisa tagihan: tagihan yang masih boleh dibayar SEBELUM dokumen ini
+            // (sudah dikurangi pembayaran menunggu validasi) + total dokumen ini (belum masuk ledger).
+            $outstanding = $this->outstanding($document->outlet) + (int) $document->total;
+            if ($amount > $outstanding) {
+                throw ValidationException::withMessages([
+                    'payment' => 'Nominal pembayaran melebihi sisa tagihan ('.ConsignmentDocument::rupiah($outstanding).').',
+                ]);
+            }
+
+            // Create payment record using same method as Kasir to ensure consistency
+            $paymentDate = $document->paid_at instanceof \DateTimeInterface 
+                ? CarbonImmutable::instance($document->paid_at)->format('Y-m-d')
+                : $document->paid_at;
+
+            ConsignmentPayment::create([
+                'number' => ConsignmentPayment::nextNumber($paymentDate),
+                'outlet_id' => $document->outlet_id,
+                'area_id' => $document->area_id,
+                'visit_id' => $document->visit_id,
+                'created_by' => $document->created_by,
+                'amount' => $document->payment_amount,
+                'paid_at' => $paymentDate,
+                'method' => ConsignmentPaymentMethod::Tunai,
+                'proof_path' => $document->payment_proof_path,
+                'notes' => $document->payment_notes,
+                'status' => ConsignmentStatus::Tervalidasi,
+                'validated_by' => $by->id,
+                'validated_at' => now(),
+            ]);
         }
     }
 

@@ -92,13 +92,26 @@ class ConsignmentSettlementTest extends TestCase
         return (int) ProductStock::where('product_id', $product->id)->where('area_id', $this->kota->id)->value('quantity');
     }
 
-    private function lapor(array $items, ?Outlet $outlet = null, array $extra = [], ?User $as = null)
+    /**
+     * Lapor terjual. Default payment_amount = 0: terjual tapi belum dibayar, seluruh nilai menjadi
+     * piutang (dilunasi lewat Kasir/pembayaran). Bila > 0, tanggal & bukti diisi otomatis kecuali
+     * di-override lewat $extra.
+     */
+    private function lapor(array $items, ?Outlet $outlet = null, array $extra = [], ?User $as = null, int $paymentAmount = 0)
     {
         $outlet ??= $this->outlet;
 
+        $payment = ['payment_amount' => $paymentAmount];
+        if ($paymentAmount > 0) {
+            $payment += [
+                'paid_at' => '2026-11-20',
+                'payment_proof' => UploadedFile::fake()->image('nota-lunas.jpg'),
+            ];
+        }
+
         return $this->actingAs($as ?? $this->asm)
             ->from(route('asm.consignments.report.create.form', $outlet))
-            ->post(route('asm.consignments.report.store', $outlet), ['items' => $items] + $extra);
+            ->post(route('asm.consignments.report.store', $outlet), array_merge(['items' => $items], $payment, $extra));
     }
 
     private function retur(array $items, ?string $reason = 'Tidak laku', ?Outlet $outlet = null, array $extra = [], ?User $as = null)
@@ -154,6 +167,95 @@ class ConsignmentSettlementTest extends TestCase
 
         $this->actingAs($this->asm)->get(route('asm.consignments.index'))
             ->assertOk()->assertSee('Piutang konsinyasi')->assertSee('Rp 265.000')->assertSee('Pembayaran bulan ini');
+    }
+
+    private function kasirUrl(): string
+    {
+        return route('asm.kasir.show', ['type' => 'konsinyasi', 'id' => $this->outlet->id]);
+    }
+
+    public function test_lapor_with_zero_payment_records_no_payment_and_all_becomes_receivable(): void
+    {
+        // Nominal 0: tanggal & bukti yang ikut terkirim diabaikan (tidak disimpan).
+        $this->lapor([$this->teh->id => 5], extra: [
+            'paid_at' => '2026-11-20',
+            'payment_proof' => UploadedFile::fake()->image('nota-lunas.jpg'),
+        ])->assertSessionHasNoErrors();
+
+        $document = ConsignmentDocument::type(ConsignmentDocumentType::Lapor)->sole();
+        $this->assertSame(ConsignmentStatus::Tervalidasi, $document->status);
+        $this->assertSame(240000, $document->total);
+        $this->assertSame(0, $document->payment_amount);
+        $this->assertNull($document->paid_at);
+        $this->assertNull($document->payment_proof_path);
+
+        $this->assertSame(0, ConsignmentPayment::count(), 'nominal 0 tidak mencatat pembayaran');
+        $this->assertSame([], Storage::disk(ConsignmentService::disk())->allFiles());
+        $this->assertSame(240000, app(ConsignmentService::class)->receivable($this->outlet), 'sisa piutang = total terjual');
+
+        $this->actingAs($this->asm)->get($this->kasirUrl())
+            ->assertOk()->assertSee('Sisa Tagihan')->assertSee('Rp 240.000')->assertDontSee('(Lunas)');
+        $this->actingAs($this->asm)->get(route('asm.report-konsinyasi.show', $document))
+            ->assertOk()->assertSee('Belum ada pembayaran')->assertSee('Rp 240.000');
+    }
+
+    public function test_lapor_with_partial_payment_records_payment_and_rest_is_settled_in_kasir(): void
+    {
+        $this->lapor([$this->teh->id => 5], paymentAmount: 100000)->assertSessionHasNoErrors();
+
+        $document = ConsignmentDocument::type(ConsignmentDocumentType::Lapor)->sole();
+        $this->assertSame(100000, $document->payment_amount);
+
+        $payment = ConsignmentPayment::sole();
+        $this->assertSame([ConsignmentStatus::Tervalidasi, 100000, '2026-11-20'], [$payment->status, $payment->amount, $payment->paid_at->toDateString()]);
+        $this->assertSame($document->payment_proof_path, $payment->proof_path);
+        Storage::disk(ConsignmentService::disk())->assertExists($payment->proof_path);
+
+        $this->assertSame(140000, app(ConsignmentService::class)->receivable($this->outlet));
+        $this->actingAs($this->asm)->get($this->kasirUrl())
+            ->assertOk()->assertSee('Rp 100.000')->assertSee('Rp 140.000')->assertDontSee('(Lunas)');
+
+        // Sisa dilunasi lewat Kasir.
+        $this->actingAs($this->asm)->post(route('asm.kasir.pay-consignment', $this->outlet->id), [
+            'paid_at' => '2026-11-20', 'method' => 'tunai', 'amount' => 140000,
+        ])->assertSessionHasNoErrors()->assertRedirect($this->kasirUrl());
+
+        $this->assertSame(2, ConsignmentPayment::count());
+        $this->assertSame(0, app(ConsignmentService::class)->receivable($this->outlet));
+        $this->actingAs($this->asm)->get($this->kasirUrl())->assertOk()->assertSee('(Lunas)');
+    }
+
+    public function test_lapor_with_full_payment_is_paid_off(): void
+    {
+        $this->lapor([$this->teh->id => 5], paymentAmount: 240000)->assertSessionHasNoErrors();
+
+        $payment = ConsignmentPayment::sole();
+        $this->assertSame([ConsignmentStatus::Tervalidasi, 240000], [$payment->status, $payment->amount]);
+        $this->assertSame(0, app(ConsignmentService::class)->receivable($this->outlet));
+        $this->assertSame(0, app(ConsignmentService::class)->outstanding($this->outlet));
+
+        $this->actingAs($this->asm)->get($this->kasirUrl())->assertOk()->assertSee('(Lunas)');
+        $this->actingAs($this->asm)->get(route('asm.consignments.payments.create'))
+            ->assertOk()->assertDontSee('Toko Makmur Jaya', false);
+    }
+
+    public function test_lapor_payment_requires_proof_and_date_only_when_amount_positive(): void
+    {
+        // Nominal > 0 tanpa bukti -> ditolak.
+        $this->lapor([$this->teh->id => 5], paymentAmount: 100000, extra: ['payment_proof' => null])
+            ->assertSessionHasErrors('payment_proof');
+        // Nominal > 0 tanpa tanggal -> ditolak.
+        $this->lapor([$this->teh->id => 5], paymentAmount: 100000, extra: ['paid_at' => null])
+            ->assertSessionHasErrors('paid_at');
+        // Nominal melebihi total terjual / negatif / kosong -> ditolak.
+        $this->lapor([$this->teh->id => 5], paymentAmount: 240001)->assertSessionHasErrors('payment_amount');
+        $this->lapor([$this->teh->id => 5], extra: ['payment_amount' => -1])->assertSessionHasErrors('payment_amount');
+        $this->lapor([$this->teh->id => 5], extra: ['payment_amount' => ''])->assertSessionHasErrors('payment_amount');
+
+        $this->assertSame(1, ConsignmentDocument::count(), 'hanya titip awal');
+        $this->assertSame(0, ConsignmentPayment::count());
+        $this->assertSame([], Storage::disk(ConsignmentService::disk())->allFiles());
+        $this->assertSame([8, 4], [$this->consigned($this->teh), $this->consigned($this->kopi)]);
     }
 
     public function test_payment_partial_then_paid_off(): void

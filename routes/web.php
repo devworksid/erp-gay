@@ -10,6 +10,7 @@ use App\Http\Controllers\Asm\MappingTaskController as AsmMappingTaskController;
 use App\Http\Controllers\Asm\OrderController as AsmOrderController;
 use App\Http\Controllers\Asm\OrderRecapController as AsmOrderRecapController;
 use App\Http\Controllers\Asm\ProfileController as AsmProfileController;
+use App\Http\Controllers\Asm\ReportKonsinyasiController as AsmReportKonsinyasiController;
 use App\Http\Controllers\Asm\SalesAccountController as AsmSalesAccountController;
 use App\Http\Controllers\Asm\SalesRotationController as AsmSalesRotationController;
 use App\Http\Controllers\Asm\TaggingMapController as AsmTaggingMapController;
@@ -261,6 +262,13 @@ Route::prefix('asm')
         Route::post('/consignments/payments/create/{outlet}', [AsmConsignmentPaymentController::class, 'store'])->whereNumber('outlet')->name('consignments.payments.store');
         Route::get('/consignments/payments/{payment}', [AsmConsignmentPaymentController::class, 'show'])->whereNumber('payment')->name('consignments.payments.show');
         Route::post('/consignments/payments/{payment}/cancel', [AsmConsignmentPaymentController::class, 'cancel'])->whereNumber('payment')->name('consignments.payments.cancel');
+
+        // Report Konsinyasi: daftar laporan terjual, persetujuan, penolakan.
+        Route::get('/report-konsinyasi', [AsmReportKonsinyasiController::class, 'index'])->name('report-konsinyasi.index');
+        Route::get('/report-konsinyasi/{document}', [AsmReportKonsinyasiController::class, 'show'])->whereNumber('document')->name('report-konsinyasi.show');
+        Route::post('/report-konsinyasi/{document}/setujui', [AsmReportKonsinyasiController::class, 'approve'])->whereNumber('document')->name('report-konsinyasi.approve');
+        Route::post('/report-konsinyasi/{document}/tolak', [AsmReportKonsinyasiController::class, 'reject'])->whereNumber('document')->name('report-konsinyasi.reject');
+        Route::get('/report-konsinyasi/{document}/bukti', [AsmReportKonsinyasiController::class, 'paymentProof'])->whereNumber('document')->name('report-konsinyasi.payment-proof');
 
         // Riwayat Tugas (read-only): task & kunjungan ASM sendiri + sales miliknya (TaskHistoryService).
         Route::get('/task-history', [AsmTaskHistoryController::class, 'index'])->name('task-history.index');

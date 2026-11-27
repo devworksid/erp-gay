@@ -196,7 +196,8 @@ class PaymentService
      */
     private function validatePaymentDate(string $date): void
     {
-        $paidAt = CarbonImmutable::parse($date);
+        // Tanggal bayar adalah tanggal WIB; parse di zona yang sama dengan "hari ini".
+        $paidAt = CarbonImmutable::parse($date, self::TIMEZONE)->startOfDay();
         $today = CarbonImmutable::now(self::TIMEZONE)->startOfDay();
 
         if ($paidAt->isAfter($today)) {

@@ -44,7 +44,7 @@ return [
             ['key' => 'order-recap', 'label' => 'Rekap Order', 'icon' => 'chart-bar', 'route' => 'asm.order-recap.index', 'active' => 'asm.order-recap.*'],
             ['key' => 'kasir', 'label' => 'Kasir', 'icon' => 'banknotes', 'route' => 'asm.kasir.index', 'active' => 'asm.kasir.*'],
             ['key' => 'consignments', 'label' => 'Konsinyasi', 'icon' => 'archive-box-arrow-down', 'route' => 'asm.consignments.index', 'active' => 'asm.consignments.*'],
-            ['key' => 'consignment-report', 'label' => 'Report Konsinyasi', 'icon' => 'document-text', 'route' => 'asm.consignment-report.index', 'active' => 'asm.consignment-report.*'],
+            ['key' => 'report-konsinyasi', 'label' => 'Report Konsinyasi', 'icon' => 'document-text', 'route' => 'asm.report-konsinyasi.index', 'active' => 'asm.report-konsinyasi.*'],
         ]],
         ['label' => 'Persetujuan', 'sheet' => true, 'items' => [
             ['key' => 'approvals', 'label' => 'Approval', 'icon' => 'check-badge', 'route' => 'asm.approvals.index', 'active' => 'asm.approvals.*',

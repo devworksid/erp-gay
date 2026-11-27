@@ -79,10 +79,18 @@ class ConsignmentReportController extends Controller
             $request->validated('items'),
             $this->storeVisit($request, $user, $outlet),
             $request->validated('notes'),
+            (int) $request->validated('payment_amount'),
+            $request->validated('paid_at'),
+            $request->hasPayment() ? $request->file('payment_proof') : null,
+            $request->validated('payment_notes'),
         );
 
+        $paid = (int) $document->payment_amount;
         $message = ConsignmentController::createdMessage($document)
-            .' Tagihan outlet bertambah '.ConsignmentDocument::rupiah($document->total).'.';
+            .' Tagihan outlet bertambah '.ConsignmentDocument::rupiah($document->total).'.'
+            .($paid > 0
+                ? ' Dibayar '.ConsignmentDocument::rupiah($paid).', sisa '.ConsignmentDocument::rupiah($document->total - $paid).' menjadi piutang.'
+                : ' Belum ada pembayaran; seluruh nilai menjadi piutang dan dilunasi lewat Kasir.');
 
         return redirect()->route('asm.consignments.documents.show', $document)->with('success', $message);
     }

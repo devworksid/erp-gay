@@ -165,6 +165,84 @@
                 @endif
             </section>
 
+            @unless ($isRetur)
+                {{-- Pembayaran (hanya lapor) --}}
+                <section x-data="{
+                        amountRaw: {{ (int) old('payment_amount', 0) }},
+                        amountText: '{{ number_format((int) old('payment_amount', 0), 0, ',', '.') }}',
+                        proofName: '',
+                        proofPreview: '',
+                        proofIsImage: false,
+                        fillTotal() {
+                            this.amountRaw = total;
+                            this.amountText = rupiah(total);
+                        },
+                        setAmount(value) {
+                            const digits = String(value).replace(/[^0-9]/g, '');
+                            this.amountRaw = digits ? parseInt(digits, 10) : 0;
+                            this.amountText = digits ? rupiah(this.amountRaw) : '';
+                        },
+                        pickProof(event) {
+                            const file = event.target.files[0];
+                            this.proofName = file ? file.name : '';
+                            this.proofIsImage = file ? /^image\//.test(file.type) : false;
+                            this.proofPreview = (file && this.proofIsImage) ? URL.createObjectURL(file) : '';
+                        },
+                    }"
+                        class="{{ $card }} p-4 sm:p-5">
+                    <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">Pembayaran</h2>
+                    <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Nominal dibayar outlet untuk laporan ini. Isi 0 bila barang terjual tapi belum dibayar. Maksimal total terjual dan sisa tagihan.</p>
+
+                    <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <x-input-label for="payment_amount">Nominal dibayar <span class="text-red-700 dark:text-red-400">*</span></x-input-label>
+                            <div class="mt-1.5 flex gap-2">
+                                <input type="text" id="payment_amount" inputmode="numeric" autocomplete="off" :value="amountText"
+                                       x-on:input="setAmount($event.target.value)"
+                                       placeholder="0"
+                                       class="h-11 w-full rounded-md border-slate-300 bg-white px-3 text-base tabular-nums text-slate-900 placeholder-slate-400 shadow-sm focus:border-blue-700 focus:ring-blue-700 lg:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder-slate-500">
+                                <button type="button" x-on:click="fillTotal()" :disabled="! total"
+                                        class="h-11 shrink-0 rounded-md border border-blue-700 px-3 text-xs font-semibold text-blue-800 hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-blue-500 dark:text-blue-400 dark:hover:bg-blue-950">
+                                    Isi Sesuai Total
+                                </button>
+                            </div>
+                            <input type="hidden" name="payment_amount" :value="amountRaw">
+                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Total terjual: <span class="font-semibold tabular-nums text-slate-900 dark:text-slate-100" x-text="rupiah(total)"></span></p>
+                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400" x-show="total > amountRaw">Sisa <span class="font-semibold tabular-nums text-slate-900 dark:text-slate-100" x-text="rupiah(Math.max(0, total - amountRaw))"></span> menjadi piutang dan dilunasi lewat halaman Kasir.</p>
+                            <x-input-error :messages="$errors->get('payment_amount')" class="mt-1.5" />
+                        </div>
+                        <div x-show="amountRaw > 0" x-cloak>
+                            <x-input-label for="paid_at">Tanggal pembayaran <span class="text-red-700 dark:text-red-400">*</span></x-input-label>
+                            <input type="date" id="paid_at" name="paid_at" value="{{ old('paid_at', now(\App\Models\ConsignmentDocument::TIMEZONE)->toDateString()) }}"
+                                   max="{{ now(\App\Models\ConsignmentDocument::TIMEZONE)->toDateString() }}" :required="amountRaw > 0" :disabled="amountRaw < 1"
+                                   class="mt-1.5 block h-11 w-full rounded-md border-slate-300 bg-white px-3 text-base text-slate-900 shadow-sm focus:border-blue-700 focus:ring-blue-700 lg:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+                            <x-input-error :messages="$errors->get('paid_at')" class="mt-1.5" />
+                        </div>
+                    </div>
+
+                    <div class="mt-4" x-show="amountRaw > 0" x-cloak>
+                        <x-input-label for="payment_proof">Bukti pembayaran / nota lunas <span class="text-red-700 dark:text-red-400">*</span></x-input-label>
+                        <input type="file" id="payment_proof" name="payment_proof" accept="image/jpeg,image/png,application/pdf" :required="amountRaw > 0" :disabled="amountRaw < 1"
+                               x-on:change="pickProof($event)"
+                               class="mt-1.5 block h-11 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 shadow-sm file:mr-3 file:rounded-md file:border-0 file:bg-blue-800 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-900 focus:border-blue-700 focus:ring-blue-700 lg:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Wajib bila nominal lebih dari 0. JPG, PNG, atau PDF. Maksimal 2 MB.</p>
+                        <template x-if="proofPreview">
+                            <img :src="proofPreview" alt="Pratinjau bukti pembayaran" class="mt-2 max-h-48 w-auto rounded-lg border border-slate-200 dark:border-slate-700">
+                        </template>
+                        <template x-if="proofName && ! proofIsImage">
+                            <p class="mt-2 text-sm font-medium text-slate-700 dark:text-slate-300" x-text="proofName"></p>
+                        </template>
+                        <x-input-error :messages="$errors->get('payment_proof')" class="mt-1.5" />
+                    </div>
+
+                    <div class="mt-4">
+                        <x-input-label for="payment_notes">Catatan pembayaran <span class="font-normal text-slate-500 dark:text-slate-400">(opsional)</span></x-input-label>
+                        <textarea id="payment_notes" name="payment_notes" rows="2" maxlength="500" class="{{ $textarea }}" placeholder="Mis. dibayar tunai bersamaan dengan laporan">{{ old('payment_notes') }}</textarea>
+                        <x-input-error :messages="$errors->get('payment_notes')" class="mt-1.5" />
+                    </div>
+                </section>
+            @endunless
+
             {{-- Ringkasan (sticky) --}}
             <section aria-label="Ringkasan" class="{{ $card }} sticky bottom-[calc(88px+env(safe-area-inset-bottom))] z-20 flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 lg:bottom-4">
                 <p class="text-sm text-slate-700 dark:text-slate-300" aria-live="polite">
