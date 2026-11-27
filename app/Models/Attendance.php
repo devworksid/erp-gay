@@ -37,6 +37,8 @@ class Attendance extends Model
         'check_in_latitude',
         'check_in_longitude',
         'check_in_photo_path',
+        'check_in_status',
+        'late_minutes',
         'check_out_at',
         'check_out_latitude',
         'check_out_longitude',

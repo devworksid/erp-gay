@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Master;
 use App\Http\Controllers\Concerns\ManagesOwnAccount;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Master\UpdateAppSettingsRequest;
+use App\Http\Requests\Master\UpdateAttendanceSettingsRequest;
 use App\Http\Requests\Master\UpdateMasterProfileRequest;
 use App\Services\SettingService;
 use Illuminate\Http\RedirectResponse;
@@ -68,5 +69,18 @@ class ProfileController extends Controller
         }
 
         return redirect()->route('master.profile.edit')->with('success', 'Identitas aplikasi berhasil diperbarui.');
+    }
+
+    /**
+     * Update pengaturan absensi (jam masuk dan toleransi).
+     */
+    public function updateAttendanceSettings(UpdateAttendanceSettingsRequest $request, SettingService $settings): RedirectResponse
+    {
+        $settings->setMany([
+            'attendance_start_time' => $request->validated('attendance_start_time'),
+            'attendance_late_tolerance' => (string) $request->validated('attendance_late_tolerance'),
+        ]);
+
+        return redirect()->route('master.profile.edit')->with('success', 'Pengaturan absensi berhasil diperbarui.');
     }
 }

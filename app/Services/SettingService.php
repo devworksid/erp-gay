@@ -27,6 +27,8 @@ class SettingService
         'app_name' => 'ERP Global Artha Yasa',
         'company_name' => 'CV Global Artha Yasa',
         'app_logo_path' => null,
+        'attendance_start_time' => '08:00',
+        'attendance_late_tolerance' => '0',
     ];
 
     /** @var array<string, string|null>|null */

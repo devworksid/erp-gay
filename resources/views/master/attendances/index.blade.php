@@ -270,6 +270,11 @@
                                     <td class="whitespace-nowrap px-3 py-3 font-bold {{ $row['status']->textClass() }}">{{ $row['status']->label() }}</td>
                                     <td class="whitespace-nowrap px-3 py-3 tabular-nums text-slate-700 dark:text-slate-300">
                                         {{ $row['in'] ?? '-' }}
+                                        @if ($row['attendance']?->check_in_status === 'tepat_waktu')
+                                            <span class="ml-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">(Tepat Waktu)</span>
+                                        @elseif ($row['attendance']?->check_in_status === 'terlambat')
+                                            <span class="ml-1 text-xs font-medium text-red-700 dark:text-red-400">(Terlambat {{ $row['attendance']->late_minutes }}m)</span>
+                                        @endif
                                         @if ($row['in_map'])
                                             <a href="{{ $row['in_map'] }}" target="_blank" rel="noopener" class="{{ $link }} ml-1 text-xs">Lokasi</a>
                                         @endif
@@ -304,7 +309,13 @@
                             </div>
                             <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-400">{{ $roleLabel($u) }} · {{ $row['area'] ?? 'Tanpa area' }}</p>
                             <p class="mt-0.5 text-sm tabular-nums text-slate-700 dark:text-slate-300">
-                                Masuk {{ $row['in'] ?? '-' }} – Pulang {{ $row['out'] ?? '-' }}
+                                Masuk {{ $row['in'] ?? '-' }}
+                                @if ($row['attendance']?->check_in_status === 'tepat_waktu')
+                                    <span class="font-medium text-emerald-700 dark:text-emerald-400">(Tepat Waktu)</span>
+                                @elseif ($row['attendance']?->check_in_status === 'terlambat')
+                                    <span class="font-medium text-red-700 dark:text-red-400">(Terlambat {{ $row['attendance']->late_minutes }}m)</span>
+                                @endif
+                                 – Pulang {{ $row['out'] ?? '-' }}
                                 @if ($row['duration'])
                                     <span class="{{ $muted }}">· Durasi {{ $row['duration'] }}</span>
                                 @endif

@@ -52,7 +52,7 @@ return [
             ['key' => 'submissions', 'label' => 'Pengajuan', 'icon' => 'paper-airplane', 'route' => 'asm.submissions.index', 'active' => 'asm.submissions.*'],
         ]],
         ['label' => 'Lainnya', 'sheet' => true, 'items' => [
-            ['key' => 'attendances', 'label' => 'Absensi', 'icon' => 'calendar-days', 'route' => 'asm.attendances.index', 'active' => 'asm.attendances.*'],
+            ['key' => 'absensi', 'label' => 'Absensi', 'icon' => 'calendar-days', 'route' => 'asm.absensi.index', 'active' => 'asm.absensi.*'],
             ['key' => 'reports', 'label' => 'Export Laporan Area', 'icon' => 'arrow-down-tray', 'route' => 'asm.reports.index', 'active' => 'asm.reports.*'],
             ['key' => 'messages', 'label' => 'Komunikasi', 'icon' => 'chat-bubble-left-right', 'route' => 'asm.messages.index', 'active' => 'asm.messages.*',
              'count' => 'messages', 'countLabel' => 'belum dibaca', 'poll' => 'asm.messages.unread-count'],

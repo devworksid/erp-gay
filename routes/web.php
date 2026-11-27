@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Asm\ApprovalController as AsmApprovalController;
+use App\Http\Controllers\Asm\AttendanceController as AsmAttendanceController;
 use App\Http\Controllers\Asm\ConsignmentController as AsmConsignmentController;
 use App\Http\Controllers\Asm\ConsignmentPaymentController as AsmConsignmentPaymentController;
 use App\Http\Controllers\Asm\ConsignmentReportController as AsmConsignmentReportController;
@@ -156,6 +157,7 @@ Route::prefix('master')
         Route::put('/profile/password', [MasterProfileController::class, 'updatePassword'])->name('profile.password');
         Route::post('/profile/logout-others', [MasterProfileController::class, 'logoutOtherDevices'])->name('profile.logout-others');
         Route::patch('/profile/app-settings', [MasterProfileController::class, 'updateAppSettings'])->name('profile.app-settings');
+        Route::patch('/profile/attendance-settings', [MasterProfileController::class, 'updateAttendanceSettings'])->name('profile.attendance-settings');
     });
 
 // Area khusus role ASM. Semua data dibatasi area ASM lewat App\Support\AsmScope.
@@ -170,6 +172,12 @@ Route::prefix('asm')
         // Setuju/tolak tetap diproses di halaman detail masing-masing (Rekap Order,
         // Report Konsinyasi); ?from=approval mengembalikan redirect ke sini.
         Route::get('/approval', [AsmApprovalController::class, 'index'])->name('approval.index');
+
+        // Absensi: ASM absen masuk/pulang + pantau absensi Sales di area.
+        Route::get('/absensi', [AsmAttendanceController::class, 'index'])->name('absensi.index');
+        Route::post('/absensi/masuk', [AsmAttendanceController::class, 'checkIn'])->name('absensi.masuk');
+        Route::post('/absensi/pulang', [AsmAttendanceController::class, 'checkOut'])->name('absensi.pulang');
+        Route::get('/absensi/{attendance}', [AsmAttendanceController::class, 'show'])->name('absensi.show');
 
         // Akun Sales: ajukan & pantau sales milik ASM ({salesAccount} milik ASM lain -> 404,
         // lihat Route::bind di AppServiceProvider). Ubah hanya untuk akun ditolak (revisi).

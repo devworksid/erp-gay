@@ -366,7 +366,50 @@
                 </form>
             </section>
 
-            {{-- 4. Keamanan --}}
+            {{-- 4. Pengaturan absensi --}}
+            <section id="pengaturan-absensi" aria-labelledby="attendance-heading" class="{{ $card }} scroll-mt-24">
+                <div class="{{ $cardHeader }}">
+                    <h2 id="attendance-heading" class="{{ $cardTitle }}">Pengaturan absensi</h2>
+                    <p class="{{ $cardDesc }}">Jam masuk dan toleransi keterlambatan untuk ASM dan Sales.</p>
+                </div>
+
+                <form method="POST" action="{{ route('master.profile.attendance-settings') }}" novalidate
+                      x-data="{ submitting: false }" x-on:submit="submitting = true" x-on:pageshow.window="submitting = false"
+                      class="flex flex-1 flex-col">
+                    @csrf
+                    @method('PATCH')
+
+                    <div class="{{ $cardBody }}">
+                        <div class="min-w-0">
+                            <x-input-label for="attendance_start_time" value="Jam masuk" />
+                            <x-text-input id="attendance_start_time" name="attendance_start_time" type="time"
+                                          class="mt-1.5 block w-full"
+                                          :value="old('attendance_start_time', app(App\Services\SettingService::class)->get('attendance_start_time', '08:00'))"
+                                          required aria-describedby="start-time-hint" />
+                            <p id="start-time-hint" class="{{ $hint }}">Format 24 jam (HH:MM). Absen masuk setelah jam ini + toleransi = terlambat.</p>
+                            <x-input-error :messages="$errors->attendanceSettings->get('attendance_start_time')" class="mt-1.5" />
+                        </div>
+
+                        <div class="min-w-0">
+                            <x-input-label for="attendance_late_tolerance" value="Toleransi (menit)" />
+                            <x-text-input id="attendance_late_tolerance" name="attendance_late_tolerance" type="number"
+                                          inputmode="numeric" class="mt-1.5 block w-full" min="0" max="120"
+                                          :value="old('attendance_late_tolerance', app(App\Services\SettingService::class)->get('attendance_late_tolerance', '0'))"
+                                          required aria-describedby="tolerance-hint" />
+                            <p id="tolerance-hint" class="{{ $hint }}">0-120 menit. Toleransi 0 = tanpa toleransi, 10 = terlambat jika absen setelah 08:10.</p>
+                            <x-input-error :messages="$errors->attendanceSettings->get('attendance_late_tolerance')" class="mt-1.5" />
+                        </div>
+                    </div>
+
+                    <div class="{{ $cardFooter }}">
+                        <button type="submit" x-bind:disabled="submitting" class="{{ $btnPrimary }}">
+                            <span x-text="submitting ? 'Menyimpan...' : 'Simpan pengaturan'">Simpan pengaturan</span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            {{-- 5. Keamanan --}}
             <section aria-labelledby="security-heading" class="{{ $card }}">
                 <div class="{{ $cardHeader }}">
                     <h2 id="security-heading" class="{{ $cardTitle }}">Keamanan</h2>
