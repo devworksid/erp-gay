@@ -5,6 +5,7 @@ use App\Http\Controllers\Asm\ConsignmentPaymentController as AsmConsignmentPayme
 use App\Http\Controllers\Asm\ConsignmentReportController as AsmConsignmentReportController;
 use App\Http\Controllers\Asm\ConsignmentReturnController as AsmConsignmentReturnController;
 use App\Http\Controllers\Asm\DashboardController as AsmDashboardController;
+use App\Http\Controllers\Asm\KasirController as AsmKasirController;
 use App\Http\Controllers\Asm\MappingTaskController as AsmMappingTaskController;
 use App\Http\Controllers\Asm\OrderController as AsmOrderController;
 use App\Http\Controllers\Asm\OrderRecapController as AsmOrderRecapController;
@@ -226,6 +227,14 @@ Route::prefix('asm')
         Route::post('/rekap-order/{order}/validasi', [AsmOrderRecapController::class, 'verify'])->whereNumber('order')->name('order-recap.verify');
         Route::post('/rekap-order/{order}/tolak', [AsmOrderRecapController::class, 'reject'])->whereNumber('order')->name('order-recap.reject');
         Route::post('/rekap-order/validasi-massal', [AsmOrderRecapController::class, 'verifyBulk'])->name('order-recap.verify-bulk');
+
+        // Kasir: catat pembayaran order & konsinyasi dari outlet.
+        Route::get('/kasir', [AsmKasirController::class, 'index'])->name('kasir.index');
+        Route::get('/kasir/{type}/{id}', [AsmKasirController::class, 'show'])->whereIn('type', ['order', 'konsinyasi'])->whereNumber('id')->name('kasir.show');
+        Route::post('/kasir/order/{id}/bayar', [AsmKasirController::class, 'payOrder'])->whereNumber('id')->name('kasir.pay-order');
+        Route::post('/kasir/konsinyasi/{outletId}/bayar', [AsmKasirController::class, 'payConsignment'])->whereNumber('outletId')->name('kasir.pay-consignment');
+        Route::get('/kasir/payment-proof/{payment}', [AsmKasirController::class, 'paymentProof'])->whereNumber('payment')->name('kasir.payment-proof');
+
 
         // Konsinyasi (logika di ConsignmentService, dipakai bersama Sales & Report): Titip, Stok,
         // Lapor terjual, Pembayaran, Retur. Semua form menerima ?visit={id} opsional.

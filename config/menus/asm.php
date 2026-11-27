@@ -42,7 +42,7 @@ return [
         ['label' => 'Transaksi', 'sheet' => true, 'items' => [
             ['key' => 'orders', 'label' => 'Order', 'icon' => 'shopping-cart', 'route' => 'asm.orders.index', 'active' => 'asm.orders.*'],
             ['key' => 'order-recap', 'label' => 'Rekap Order', 'icon' => 'chart-bar', 'route' => 'asm.order-recap.index', 'active' => 'asm.order-recap.*'],
-            ['key' => 'cashier', 'label' => 'Kasir', 'icon' => 'banknotes', 'route' => 'asm.cashier.index', 'active' => 'asm.cashier.*'],
+            ['key' => 'kasir', 'label' => 'Kasir', 'icon' => 'banknotes', 'route' => 'asm.kasir.index', 'active' => 'asm.kasir.*'],
             ['key' => 'consignments', 'label' => 'Konsinyasi', 'icon' => 'archive-box-arrow-down', 'route' => 'asm.consignments.index', 'active' => 'asm.consignments.*'],
             ['key' => 'consignment-report', 'label' => 'Report Konsinyasi', 'icon' => 'document-text', 'route' => 'asm.consignment-report.index', 'active' => 'asm.consignment-report.*'],
         ]],
