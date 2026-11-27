@@ -81,7 +81,7 @@
                         </div>
                         <div>
                             <label for="q" class="block text-sm font-medium text-slate-700 dark:text-slate-300">Cari</label>
-                            <input type="search" name="q" id="q" value="{{ $filters['q'] }}" placeholder="No. / Outlet" class="mt-1 block w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+                            <input type="search" name="q" id="q" value="{{ $filters['q'] }}" placeholder="No. / outlet" class="mt-1 block w-full rounded-lg border-slate-300 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-400">
                         </div>
                     </div>
                 </form>
@@ -94,7 +94,7 @@
                 </div>
 
                 @if ($bills->isEmpty())
-                    <p class="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                    <p class="px-5 py-10 text-center text-sm text-slate-600 dark:text-slate-400">
                         Tidak ada tagihan dalam periode ini.
                     </p>
                 @else
@@ -112,6 +112,7 @@
                                     <th class="px-5 py-3 text-right">Dibayar</th>
                                     <th class="px-5 py-3 text-right">Sisa</th>
                                     <th class="px-5 py-3">Status</th>
+                                    <th class="w-12 px-5 py-3"></th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -129,19 +130,23 @@
                                         ];
                                     @endphp
                                     <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                                        <td class="px-5 py-3">
-                                            <a href="{{ route('asm.kasir.show', ['type' => $bill->type, 'id' => $bill->type === 'order' ? $bill->id : $bill->outlet_id]) }}" class="font-medium text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">
-                                                {{ $bill->doc_number }}
-                                            </a>
-                                        </td>
-                                        <td class="px-5 py-3 text-slate-700 dark:text-slate-300">{{ \Carbon\Carbon::parse($bill->doc_date)->isoFormat('D MMM Y') }}</td>
+                                        <td class="px-5 py-3 font-mono text-xs font-semibold text-blue-700 dark:text-blue-400">{{ $bill->doc_number }}</td>
+                                        <td class="px-5 py-3 tabular-nums text-slate-700 dark:text-slate-300">{{ \Carbon\Carbon::parse($bill->doc_date)->locale('id')->isoFormat('D MMM') }}</td>
                                         <td class="px-5 py-3 text-slate-700 dark:text-slate-300">{{ ucfirst($bill->type) }}</td>
-                                        <td class="px-5 py-3 text-slate-900 dark:text-slate-100">{{ $bill->outlet_name }}</td>
+                                        <td class="px-5 py-3">
+                                            <span class="font-medium text-slate-900 dark:text-slate-100">{{ $bill->outlet_name }}</span>
+                                            <span class="text-xs text-slate-500 dark:text-slate-400"> · {{ $bill->outlet_code }}</span>
+                                        </td>
                                         <td class="px-5 py-3 text-slate-700 dark:text-slate-300">{{ $bill->sales_name }}</td>
-                                        <td class="px-5 py-3 text-right tabular-nums text-slate-900 dark:text-slate-100">{{ Order::rupiah($bill->total) }}</td>
+                                        <td class="px-5 py-3 text-right tabular-nums font-semibold text-slate-900 dark:text-slate-100">{{ Order::rupiah($bill->total) }}</td>
                                         <td class="px-5 py-3 text-right tabular-nums text-slate-700 dark:text-slate-300">{{ Order::rupiah($bill->paid_amount) }}</td>
                                         <td class="px-5 py-3 text-right tabular-nums font-semibold text-slate-900 dark:text-slate-100">{{ Order::rupiah($bill->remaining) }}</td>
-                                        <td class="px-5 py-3 font-medium {{ $statusColors[$bill->payment_status] }}">{{ $statusLabels[$bill->payment_status] }}</td>
+                                        <td class="px-5 py-3 font-semibold {{ $statusColors[$bill->payment_status] }}">{{ $statusLabels[$bill->payment_status] }}</td>
+                                        <td class="px-5 py-3">
+                                            <a href="{{ route('asm.kasir.show', ['type' => $bill->type, 'id' => $bill->type === 'order' ? $bill->id : $bill->outlet_id]) }}" class="text-blue-700 hover:text-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-400 dark:hover:text-blue-300">
+                                                <x-icon name="chevron-right" />
+                                            </a>
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -149,7 +154,7 @@
                     </div>
 
                     {{-- Mobile: cards --}}
-                    <div class="divide-y divide-slate-100 dark:divide-slate-800 lg:hidden">
+                    <ul class="divide-y divide-slate-100 dark:divide-slate-800 lg:hidden">
                         @foreach ($bills as $bill)
                             @php
                                 $statusColors = [
@@ -163,29 +168,29 @@
                                     'lunas' => 'Lunas',
                                 ];
                             @endphp
-                            <a href="{{ route('asm.kasir.show', ['type' => $bill->type, 'id' => $bill->type === 'order' ? $bill->id : $bill->outlet_id]) }}" class="block p-4 hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                                <div class="flex items-start justify-between gap-3">
-                                    <div class="min-w-0 flex-1">
-                                        <p class="font-semibold text-blue-700 dark:text-blue-400">{{ $bill->doc_number }}</p>
-                                        <p class="mt-0.5 text-sm text-slate-900 dark:text-slate-100">{{ $bill->outlet_name }}</p>
-                                        <p class="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-                                            {{ ucfirst($bill->type) }} · {{ \Carbon\Carbon::parse($bill->doc_date)->isoFormat('D MMM Y') }} · {{ $bill->sales_name }}
-                                        </p>
-                                    </div>
-                                    <div class="text-right">
-                                        <p class="font-semibold {{ $statusColors[$bill->payment_status] }}">{{ $statusLabels[$bill->payment_status] }}</p>
-                                        <p class="mt-0.5 text-sm font-semibold text-slate-900 dark:text-slate-100">{{ Order::rupiah($bill->remaining) }}</p>
-                                        <p class="text-xs text-slate-600 dark:text-slate-400">sisa</p>
-                                    </div>
-                                </div>
-                            </a>
+                            <li class="px-5 py-4">
+                                <a href="{{ route('asm.kasir.show', ['type' => $bill->type, 'id' => $bill->type === 'order' ? $bill->id : $bill->outlet_id]) }}" class="block space-y-1">
+                                    <p class="font-mono text-xs font-semibold text-blue-700 dark:text-blue-400">{{ $bill->doc_number }}</p>
+                                    <p class="font-semibold text-slate-900 dark:text-slate-100">{{ $bill->outlet_name }}</p>
+                                    <p class="text-sm text-slate-600 dark:text-slate-400">
+                                        {{ ucfirst($bill->type) }} · {{ \Carbon\Carbon::parse($bill->doc_date)->locale('id')->isoFormat('D MMM') }} · {{ $bill->sales_name }}
+                                    </p>
+                                    <p class="text-sm">
+                                        <span class="font-semibold text-slate-900 dark:text-slate-100">{{ Order::rupiah($bill->remaining) }}</span>
+                                        <span class="text-slate-500 dark:text-slate-400"> sisa dari {{ Order::rupiah($bill->total) }}</span>
+                                    </p>
+                                    <p class="text-sm font-semibold {{ $statusColors[$bill->payment_status] }}">{{ $statusLabels[$bill->payment_status] }}</p>
+                                </a>
+                            </li>
                         @endforeach
-                    </div>
+                    </ul>
 
                     {{-- Pagination --}}
-                    <div class="border-t border-slate-200 px-5 py-4 dark:border-slate-800">
-                        {{ $bills->links() }}
-                    </div>
+                    @if ($bills->hasPages())
+                        <div class="border-t border-slate-200 px-5 py-4 dark:border-slate-800">
+                            {{ $bills->links() }}
+                        </div>
+                    @endif
                 @endif
             </section>
         @endif
