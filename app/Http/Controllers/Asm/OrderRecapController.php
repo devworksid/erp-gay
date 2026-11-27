@@ -25,7 +25,8 @@ use Illuminate\View\View;
 class OrderRecapController extends Controller
 {
     public function __construct(
-        private readonly OrderService $service
+        private readonly OrderService $service,
+        private readonly \App\Services\AsmApprovalInboxService $approvalInbox,
     ) {}
 
     /**
@@ -134,9 +135,13 @@ class OrderRecapController extends Controller
         $this->ensureInAsmArea($user, $order);
 
         $this->service->verify($order, $user);
+        $this->approvalInbox->forgetMenuCount($user);
 
-        return redirect()
-            ->route('asm.order-recap.show', $order)
+        $backRoute = $request->query('from') === 'approval'
+            ? route('asm.approval.index')
+            : route('asm.order-recap.show', $order);
+
+        return redirect($backRoute)
             ->with('success', "Order {$order->number} berhasil divalidasi. Stok sudah dikurangi.");
     }
 
@@ -156,9 +161,13 @@ class OrderRecapController extends Controller
         ]);
 
         $this->service->reject($order, $user, $data['note']);
+        $this->approvalInbox->forgetMenuCount($user);
 
-        return redirect()
-            ->route('asm.order-recap.show', $order)
+        $backRoute = $request->query('from') === 'approval'
+            ? route('asm.approval.index')
+            : route('asm.order-recap.show', $order);
+
+        return redirect($backRoute)
             ->with('success', "Order {$order->number} ditolak.");
     }
 
@@ -206,6 +215,8 @@ class OrderRecapController extends Controller
         if ($skipped > 0) {
             $message .= " {$skipped} order dilewati (sudah diproses atau stok tidak cukup).";
         }
+
+        $this->approvalInbox->forgetMenuCount($user);
 
         return redirect()
             ->route('asm.order-recap.index', $request->only(['dari', 'sampai', 'status', 'sales', 'q']))

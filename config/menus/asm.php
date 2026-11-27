@@ -47,7 +47,7 @@ return [
             ['key' => 'report-konsinyasi', 'label' => 'Report Konsinyasi', 'icon' => 'document-text', 'route' => 'asm.report-konsinyasi.index', 'active' => 'asm.report-konsinyasi.*'],
         ]],
         ['label' => 'Persetujuan', 'sheet' => true, 'items' => [
-            ['key' => 'approvals', 'label' => 'Approval', 'icon' => 'check-badge', 'route' => 'asm.approvals.index', 'active' => 'asm.approvals.*',
+            ['key' => 'approvals', 'label' => 'Approval', 'icon' => 'check-badge', 'route' => 'asm.approval.index', 'active' => 'asm.approval.*',
              'count' => 'approvals', 'countLabel' => 'menunggu'],
             ['key' => 'submissions', 'label' => 'Pengajuan', 'icon' => 'paper-airplane', 'route' => 'asm.submissions.index', 'active' => 'asm.submissions.*'],
         ]],

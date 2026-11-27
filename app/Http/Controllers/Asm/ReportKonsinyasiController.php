@@ -28,6 +28,7 @@ class ReportKonsinyasiController extends Controller
 {
     public function __construct(
         private readonly ConsignmentService $service,
+        private readonly \App\Services\AsmApprovalInboxService $approvalInbox,
     ) {}
 
     public function index(Request $request): View
@@ -123,8 +124,13 @@ class ReportKonsinyasiController extends Controller
 
         try {
             $this->service->validate($document, $user);
+            $this->approvalInbox->forgetMenuCount($user);
 
-            return redirect()->route('asm.report-konsinyasi.show', $document)
+            $backRoute = $request->query('from') === 'approval'
+                ? route('asm.approval.index')
+                : route('asm.report-konsinyasi.show', $document);
+
+            return redirect($backRoute)
                 ->with('success', 'Laporan berhasil disetujui. Stok konsinyasi telah dikurangi dan pembayaran tercatat.');
         } catch (ValidationException $e) {
             return back()->withErrors($e->errors())->withInput();
@@ -145,8 +151,13 @@ class ReportKonsinyasiController extends Controller
 
         try {
             $this->service->reject($document, $user, $request->input('note'));
+            $this->approvalInbox->forgetMenuCount($user);
 
-            return redirect()->route('asm.report-konsinyasi.show', $document)
+            $backRoute = $request->query('from') === 'approval'
+                ? route('asm.approval.index')
+                : route('asm.report-konsinyasi.show', $document);
+
+            return redirect($backRoute)
                 ->with('success', 'Laporan ditolak.');
         } catch (ValidationException $e) {
             return back()->withErrors($e->errors())->withInput();

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Asm\ApprovalController as AsmApprovalController;
 use App\Http\Controllers\Asm\ConsignmentController as AsmConsignmentController;
 use App\Http\Controllers\Asm\ConsignmentPaymentController as AsmConsignmentPaymentController;
 use App\Http\Controllers\Asm\ConsignmentReportController as AsmConsignmentReportController;
@@ -164,6 +165,11 @@ Route::prefix('asm')
     ->middleware(['auth', 'role:asm'])
     ->group(function () {
         Route::get('/dashboard', [AsmDashboardController::class, 'index'])->name('dashboard');
+
+        // Approval: kotak masuk semua dokumen yang menunggu persetujuan ASM (area ASM).
+        // Setuju/tolak tetap diproses di halaman detail masing-masing (Rekap Order,
+        // Report Konsinyasi); ?from=approval mengembalikan redirect ke sini.
+        Route::get('/approval', [AsmApprovalController::class, 'index'])->name('approval.index');
 
         // Akun Sales: ajukan & pantau sales milik ASM ({salesAccount} milik ASM lain -> 404,
         // lihat Route::bind di AppServiceProvider). Ubah hanya untuk akun ditolak (revisi).

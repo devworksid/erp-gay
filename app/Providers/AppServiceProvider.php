@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\SalesAreaRotation;
 use App\Models\User;
 use App\Services\ApprovalInboxService;
+use App\Services\AsmApprovalInboxService;
 use App\Services\MessageService;
 use App\Services\SettingService;
 use Illuminate\Support\Facades\Route;
@@ -79,6 +80,15 @@ class AppServiceProvider extends ServiceProvider
             // Diperbarui di browser lewat polling master.messages.unread-count tiap 60 detik.
             $user = auth()->user();
             $view->with('unreadMessages', $user ? $this->app->make(MessageService::class)->unreadCountFor($user) : 0);
+        });
+
+        // Jumlah item menunggu persetujuan ASM (order Sales, laporan konsinyasi) untuk menu
+        // "Approval" di sidebar ASM. Cache 60 detik, dihapus setelah ASM memutuskan.
+        View::composer('layouts.asm', function ($view) {
+            $user = auth()->user();
+            $view->with('asmApprovalCount', $user && $user->isAsm()
+                ? $this->app->make(AsmApprovalInboxService::class)->menuCount($user)
+                : 0);
         });
     }
 }

@@ -130,15 +130,27 @@ class AsmPanelTest extends TestCase
     public function test_menu_shows_only_existing_routes(): void
     {
         $menu = PanelMenu::for('asm');
-        // Halaman yang sudah ada: Dashboard, Akun Sales, Rotasi Area Sales, Mapping Task, Jadwal Area, Kunjungan, Order, Konsinyasi (Profil Saya hanya di sheet).
-        $this->assertSame([['Dashboard'], ['Akun Sales', 'Rotasi Area Sales', 'Mapping Task', 'Jadwal Area'], ['Kunjungan', 'Riwayat Tugas', 'Tagging Map'], ['Order', 'Konsinyasi']], array_map(fn ($g) => array_column($g['items'], 'label'), $menu->groups()));
-        $this->assertSame([null, 'Penugasan', 'Kunjungan', 'Transaksi'], array_column($menu->groups(), 'label'));
+        // Halaman yang sudah ada: Dashboard, Akun Sales, Rotasi Area Sales, Mapping Task, Jadwal Area,
+        // Kunjungan, Riwayat Tugas, Tagging Map, Order, Rekap Order, Kasir, Konsinyasi, Report Konsinyasi,
+        // Approval (Profil Saya hanya di sheet).
+        $this->assertSame([
+            ['Dashboard'],
+            ['Akun Sales', 'Rotasi Area Sales', 'Mapping Task', 'Jadwal Area'],
+            ['Kunjungan', 'Riwayat Tugas', 'Tagging Map'],
+            ['Order', 'Rekap Order', 'Kasir', 'Konsinyasi', 'Report Konsinyasi'],
+            ['Approval'],
+        ], array_map(fn ($g) => array_column($g['items'], 'label'), $menu->groups()));
+        $this->assertSame([null, 'Penugasan', 'Kunjungan', 'Transaksi', 'Persetujuan'], array_column($menu->groups(), 'label'));
         $this->assertSame('asm.profile.edit', $menu->profileItem()['route']);
         // Bottom nav tetap: Beranda, Kunjungan, Task, Jadwal (+ Lainnya); tidak diulang di sheet.
         $this->assertSame(['Beranda', 'Kunjungan', 'Task', 'Jadwal'], array_column($menu->bottomItems(), 'label'));
         $this->assertSame(['home', 'map-pin', 'clipboard-document-list', 'calendar-days'], array_column($menu->bottomItems(), 'icon'));
-        $this->assertSame(['Penugasan' => ['Akun Sales', 'Rotasi Area Sales'], 'Kunjungan' => ['Riwayat Tugas', 'Tagging Map'], 'Transaksi' => ['Order', 'Konsinyasi']],
-            collect($menu->sheetGroups())->mapWithKeys(fn ($g) => [$g['label'] => array_column($g['items'], 'label')])->all());
+        $this->assertSame([
+            'Penugasan' => ['Akun Sales', 'Rotasi Area Sales'],
+            'Kunjungan' => ['Riwayat Tugas', 'Tagging Map'],
+            'Transaksi' => ['Order', 'Rekap Order', 'Kasir', 'Konsinyasi', 'Report Konsinyasi'],
+            'Persetujuan' => ['Approval'],
+        ], collect($menu->sheetGroups())->mapWithKeys(fn ($g) => [$g['label'] => array_column($g['items'], 'label')])->all());
 
         $html = $this->page(route('asm.dashboard'))->getContent();
         preg_match('~<nav[^>]*aria-label="Navigasi master"[^>]*>(.*?)</nav>~s', $html, $sidebar);
@@ -148,7 +160,7 @@ class AsmPanelTest extends TestCase
         $this->assertStringNotContainsString('menu-dot-visits', $sidebar[1]); // tanpa kunjungan berjalan
         $this->assertStringContainsString('aria-label="Order"', $sidebar[1]);
         $this->assertStringContainsString('aria-label="Konsinyasi"', $sidebar[1]);
-        $this->assertStringNotContainsString('Rekap Order', $sidebar[1]); // belum ada route
+        $this->assertStringContainsString('aria-label="Approval"', $sidebar[1]);
         $this->assertStringNotContainsString('href="#"', $sidebar[1]);
         $this->assertStringContainsString('Panel ASM', $html);
         $this->assertStringNotContainsString('Panel Master', $html);
@@ -171,11 +183,12 @@ class AsmPanelTest extends TestCase
 
     public function test_badge_polling_only_where_needed(): void
     {
-        // ASM belum punya badge: tidak ada komponen angka / polling sama sekali.
+        // ASM punya badge approvals (count menunggu, tanpa polling). Tidak ada pollUrl untuk ASM.
         $asmHtml = $this->page(route('asm.dashboard'))->getContent();
-        $this->assertStringNotContainsString('menuCounts(', $asmHtml);
+        // menuCounts ada karena ada count approvals
+        $this->assertStringContainsString('menuCounts(', $asmHtml);
+        // Tapi tidak ada polling (pollUrl = null)
         $this->assertStringNotContainsString('pollCounts', $asmHtml);
-        $this->assertStringNotContainsString('pollUrl', $asmHtml);
         $this->assertStringNotContainsString('/master/', $asmHtml);
 
         // Master: komponen angka dengan URL polling sebagai parameter (bukan variabel global).
@@ -188,9 +201,9 @@ class AsmPanelTest extends TestCase
 
     public function test_menu_item_appears_when_route_exists_and_bottom_nav_stays_five(): void
     {
-        // Halaman baru (Approval, Komunikasi) masuk sheet "Lainnya"; bottom nav tetap 5 kolom.
+        // Approval sudah ada (asm.approval.index). Komunikasi belum ada tapi masuk ke menu bila ditambahkan.
+        // Daftarkan route Komunikasi untuk simulasi halaman yang belum ada.
         Route::middleware(['web', 'auth', 'role:asm'])->prefix('asm')->name('asm.')->group(function () {
-            Route::get('/approvals', fn () => 'ok')->name('approvals.index');
             Route::get('/messages', fn () => 'ok')->name('messages.index');
         });
         app('router')->getRoutes()->refreshNameLookups();
@@ -200,7 +213,7 @@ class AsmPanelTest extends TestCase
         $this->assertSame([
             'Penugasan' => ['Akun Sales', 'Rotasi Area Sales'],
             'Kunjungan' => ['Riwayat Tugas', 'Tagging Map'],
-            'Transaksi' => ['Order', 'Konsinyasi'],
+            'Transaksi' => ['Order', 'Rekap Order', 'Kasir', 'Konsinyasi', 'Report Konsinyasi'],
             'Persetujuan' => ['Approval'],
             'Lainnya' => ['Komunikasi'],
         ], collect($menu->sheetGroups())->mapWithKeys(fn ($g) => [$g['label'] => array_column($g['items'], 'label')])->all());
