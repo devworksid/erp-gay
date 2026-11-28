@@ -29,6 +29,7 @@ class SettingService
         'app_logo_path' => null,
         'attendance_start_time' => '08:00',
         'attendance_late_tolerance' => '0',
+        'attendance_work_days' => '1,2,3,4,5,6', // Senin-Sabtu
     ];
 
     /** @var array<string, string|null>|null */

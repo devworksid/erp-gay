@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Asm\ApprovalController as AsmApprovalController;
 use App\Http\Controllers\Asm\AttendanceController as AsmAttendanceController;
+use App\Http\Controllers\Asm\AttendanceRecapController as AsmAttendanceRecapController;
 use App\Http\Controllers\Asm\ConsignmentController as AsmConsignmentController;
 use App\Http\Controllers\Asm\ConsignmentPaymentController as AsmConsignmentPaymentController;
 use App\Http\Controllers\Asm\ConsignmentReportController as AsmConsignmentReportController;
@@ -178,6 +179,11 @@ Route::prefix('asm')
         Route::post('/absensi/masuk', [AsmAttendanceController::class, 'checkIn'])->name('absensi.masuk');
         Route::post('/absensi/pulang', [AsmAttendanceController::class, 'checkOut'])->name('absensi.pulang');
         Route::get('/absensi/{attendance}', [AsmAttendanceController::class, 'show'])->name('absensi.show');
+
+        // Rekap Absensi Sales: rekap bulanan kehadiran Sales.
+        Route::get('/absensi/rekap', [AsmAttendanceRecapController::class, 'index'])->name('absensi.rekap.index');
+        Route::get('/absensi/rekap/export', [AsmAttendanceRecapController::class, 'export'])->name('absensi.rekap.export');
+        Route::get('/absensi/rekap/{sales}', [AsmAttendanceRecapController::class, 'show'])->whereNumber('sales')->name('absensi.rekap.show');
 
         // Akun Sales: ajukan & pantau sales milik ASM ({salesAccount} milik ASM lain -> 404,
         // lihat Route::bind di AppServiceProvider). Ubah hanya untuk akun ditolak (revisi).

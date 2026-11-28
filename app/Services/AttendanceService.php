@@ -176,4 +176,146 @@ class AttendanceService
 
         return $path;
     }
+
+    // =========================================================================
+    // Rekap Bulanan
+    // =========================================================================
+
+    /**
+     * Rekap absensi banyak user dalam satu periode.
+     * Hanya hari kerja sampai hari ini yang dihitung (hari belum lewat diabaikan).
+     * Hari sebelum joined_at user juga diabaikan.
+     *
+     * @param  \Illuminate\Support\Collection<int, User>  $users
+     * @return \Illuminate\Support\Collection<int, array{
+     *     user: User,
+     *     work_days: int,
+     *     present: int,
+     *     late_days: int,
+     *     late_minutes: int,
+     *     absent: int,
+     *     cuti: int,
+     *     izin: int,
+     *     sakit: int,
+     *     no_check_out: int,
+     *     percent: ?int,
+     *     days: array<string, array>
+     * }>
+     */
+    public function monthlyRecap(\Illuminate\Support\Collection $users, string $from, string $to): \Illuminate\Support\Collection
+    {
+        $today = CarbonImmutable::now(self::TIMEZONE)->toDateString();
+        $userIds = $users->pluck('id')->values();
+
+        // Query semua absensi dalam periode
+        $attendances = Attendance::query()
+            ->whereIn('user_id', $userIds)
+            ->whereBetween('date', [$from, min($to, $today)])
+            ->get()
+            ->groupBy('user_id')
+            ->map(fn ($items) => $items->keyBy(fn ($a) => $a->date->toDateString()));
+
+        // Query semua leave yang overlap dengan periode
+        $leaves = \App\Models\LeaveRequest::query()
+            ->approved()
+            ->overlapping($from, min($to, $today))
+            ->whereIn('user_id', $userIds)
+            ->get()
+            ->groupBy('user_id');
+
+        $workDays = $this->getWorkDays();
+
+        return $users->map(function (User $user) use ($from, $to, $today, $attendances, $leaves, $workDays) {
+            $userAttendances = $attendances->get($user->id, collect());
+            $userLeaves = $leaves->get($user->id, collect());
+
+            $stats = [
+                'work_days' => 0,
+                'present' => 0,
+                'late_days' => 0,
+                'late_minutes' => 0,
+                'absent' => 0,
+                'cuti' => 0,
+                'izin' => 0,
+                'sakit' => 0,
+                'no_check_out' => 0,
+                'days' => [],
+            ];
+
+            $start = CarbonImmutable::parse($from, self::TIMEZONE);
+            $end = CarbonImmutable::parse(min($to, $today), self::TIMEZONE);
+            $joinedAt = $user->joined_at ? CarbonImmutable::parse($user->joined_at, self::TIMEZONE) : null;
+
+            for ($date = $start; $date->lte($end); $date = $date->addDay()) {
+                $dateStr = $date->toDateString();
+                
+                // Skip jika sebelum bergabung atau bukan hari kerja
+                if ($joinedAt && $date->lt($joinedAt)) {
+                    continue;
+                }
+
+                $isWorkDay = in_array($date->dayOfWeekIso, $workDays, true);
+                if (!$isWorkDay) {
+                    continue;
+                }
+
+                $attendance = $userAttendances->get($dateStr);
+                $leave = $userLeaves->first(fn ($l) => $l->covers($dateStr));
+
+                $stats['work_days']++;
+
+                if ($leave) {
+                    // Ada leave yang disetujui
+                    match ($leave->type->value) {
+                        'cuti' => $stats['cuti']++,
+                        'izin' => $stats['izin']++,
+                        'sakit' => $stats['sakit']++,
+                        default => null,
+                    };
+                } elseif ($attendance && $attendance->check_in_at) {
+                    // Hadir
+                    $stats['present']++;
+                    
+                    if ($attendance->check_in_status === 'terlambat') {
+                        $stats['late_days']++;
+                        $stats['late_minutes'] += $attendance->late_minutes ?? 0;
+                    }
+
+                    if (!$attendance->check_out_at) {
+                        $stats['no_check_out']++;
+                    }
+                } else {
+                    // Tidak hadir
+                    $stats['absent']++;
+                }
+
+                $stats['days'][$dateStr] = [
+                    'attendance' => $attendance,
+                    'leave' => $leave,
+                    'is_work_day' => $isWorkDay,
+                ];
+            }
+
+            // Persentase: Hadir / (Hari Kerja - Cuti/Izin/Sakit) × 100%
+            $effectiveWorkDays = $stats['work_days'] - $stats['cuti'] - $stats['izin'] - $stats['sakit'];
+            $stats['percent'] = $effectiveWorkDays > 0 ? (int) round(($stats['present'] / $effectiveWorkDays) * 100) : null;
+
+            return array_merge(['user' => $user], $stats);
+        });
+    }
+
+    /**
+     * Get work days dari settings (default Senin-Sabtu: 1,2,3,4,5,6).
+     *
+     * @return array<int>
+     */
+    private function getWorkDays(): array
+    {
+        $workDays = (string) $this->settings->get('attendance_work_days', '1,2,3,4,5,6');
+        
+        return array_values(array_map('intval', array_filter(
+            explode(',', $workDays),
+            fn ($day) => ctype_digit(trim($day)) && (int) trim($day) >= 1 && (int) trim($day) <= 7
+        )));
+    }
 }
