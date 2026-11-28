@@ -10,6 +10,7 @@ enum LeaveStatus: string
     case Pending = 'pending';
     case Approved = 'approved';
     case Rejected = 'rejected';
+    case Cancelled = 'cancelled';
 
     public function label(): string
     {
@@ -17,6 +18,7 @@ enum LeaveStatus: string
             self::Pending => 'Menunggu',
             self::Approved => 'Disetujui',
             self::Rejected => 'Ditolak',
+            self::Cancelled => 'Dibatalkan',
         };
     }
 
@@ -26,6 +28,7 @@ enum LeaveStatus: string
             self::Pending => 'text-amber-700 dark:text-amber-400',
             self::Approved => 'text-emerald-700 dark:text-emerald-400',
             self::Rejected => 'text-red-700 dark:text-red-400',
+            self::Cancelled => 'text-slate-600 dark:text-slate-400',
         };
     }
 

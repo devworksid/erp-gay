@@ -138,7 +138,7 @@ class AsmPanelTest extends TestCase
             ['Akun Sales', 'Rotasi Area Sales', 'Mapping Task', 'Jadwal Area'],
             ['Kunjungan', 'Riwayat Tugas', 'Tagging Map'],
             ['Order', 'Rekap Order', 'Kasir', 'Konsinyasi', 'Report Konsinyasi'],
-            ['Approval'],
+            ['Approval', 'Pengajuan'],
             ['Absensi'],
         ], array_map(fn ($g) => array_column($g['items'], 'label'), $menu->groups()));
         $this->assertSame([null, 'Penugasan', 'Kunjungan', 'Transaksi', 'Persetujuan', 'Lainnya'], array_column($menu->groups(), 'label'));
@@ -150,7 +150,7 @@ class AsmPanelTest extends TestCase
             'Penugasan' => ['Akun Sales', 'Rotasi Area Sales'],
             'Kunjungan' => ['Riwayat Tugas', 'Tagging Map'],
             'Transaksi' => ['Order', 'Rekap Order', 'Kasir', 'Konsinyasi', 'Report Konsinyasi'],
-            'Persetujuan' => ['Approval'],
+            'Persetujuan' => ['Approval', 'Pengajuan'],
             'Lainnya' => ['Absensi'],
         ], collect($menu->sheetGroups())->mapWithKeys(fn ($g) => [$g['label'] => array_column($g['items'], 'label')])->all());
 
@@ -216,7 +216,7 @@ class AsmPanelTest extends TestCase
             'Penugasan' => ['Akun Sales', 'Rotasi Area Sales'],
             'Kunjungan' => ['Riwayat Tugas', 'Tagging Map'],
             'Transaksi' => ['Order', 'Rekap Order', 'Kasir', 'Konsinyasi', 'Report Konsinyasi'],
-            'Persetujuan' => ['Approval'],
+            'Persetujuan' => ['Approval', 'Pengajuan'],
             'Lainnya' => ['Absensi', 'Komunikasi'],
         ], collect($menu->sheetGroups())->mapWithKeys(fn ($g) => [$g['label'] => array_column($g['items'], 'label')])->all());
 

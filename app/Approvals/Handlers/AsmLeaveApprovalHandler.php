@@ -126,7 +126,6 @@ class AsmLeaveApprovalHandler extends BaseApprovalHandler
         return $model->created_at;
     }
 
-    /** @param  LeaveRequest  $model */
     public function isPending(Model $model): bool
     {
         return $model->status === LeaveStatus::Pending;

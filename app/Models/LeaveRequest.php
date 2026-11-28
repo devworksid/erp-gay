@@ -35,6 +35,7 @@ class LeaveRequest extends Model
         'approver_id',
         'decided_at',
         'rejection_note',
+        'cancelled_at',
     ];
 
     protected $attributes = [
@@ -49,6 +50,7 @@ class LeaveRequest extends Model
             'start_date' => DateOnly::class,
             'end_date' => DateOnly::class,
             'decided_at' => 'datetime',
+            'cancelled_at' => 'datetime',
         ];
     }
 

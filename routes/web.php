@@ -174,6 +174,13 @@ Route::prefix('asm')
         // Report Konsinyasi); ?from=approval mengembalikan redirect ke sini.
         Route::get('/approval', [AsmApprovalController::class, 'index'])->name('approval.index');
 
+        // Pengajuan cuti/sakit/izin
+        Route::get('/pengajuan', [App\Http\Controllers\Asm\LeaveRequestController::class, 'index'])->name('pengajuan.index');
+        Route::get('/pengajuan/create', [App\Http\Controllers\Asm\LeaveRequestController::class, 'create'])->name('pengajuan.create');
+        Route::post('/pengajuan', [App\Http\Controllers\Asm\LeaveRequestController::class, 'store'])->name('pengajuan.store');
+        Route::get('/pengajuan/{leave}', [App\Http\Controllers\Asm\LeaveRequestController::class, 'show'])->name('pengajuan.show');
+        Route::post('/pengajuan/{leave}/batal', [App\Http\Controllers\Asm\LeaveRequestController::class, 'cancel'])->name('pengajuan.cancel');
+
         // Absensi: ASM absen masuk/pulang + pantau absensi Sales di area.
         Route::get('/absensi', [AsmAttendanceController::class, 'index'])->name('absensi.index');
         Route::post('/absensi/masuk', [AsmAttendanceController::class, 'checkIn'])->name('absensi.masuk');
@@ -346,6 +353,9 @@ Route::prefix('logistik')
 // Foto kunjungan (disk privat) untuk semua role: izin lewat VisitPolicy (pemilik, ASM atasannya,
 // master); lainnya -> 403. Di luar grup role supaya master & sales (nanti) memakai URL yang sama.
 Route::middleware('auth')->group(function () {
+    // Private files (lampiran cuti, dll) - hanya user yang login
+    Route::get('/private-files', [App\Http\Controllers\PrivateFileController::class, 'show'])->name('private.files.show');
+    
     Route::get('/visits/photos/{photo}', [VisitPhotoController::class, 'photo'])->whereNumber('photo')->name('visits.photos.show');
     Route::get('/visits/{visit}/check-in-photo', [VisitPhotoController::class, 'checkIn'])->whereNumber('visit')->name('visits.check-in-photo');
     // Bukti pembayaran konsinyasi (disk privat): pencatat, ASM area pembayaran, master; lainnya -> 403.

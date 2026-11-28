@@ -49,7 +49,7 @@ return [
         ['label' => 'Persetujuan', 'sheet' => true, 'items' => [
             ['key' => 'approvals', 'label' => 'Approval', 'icon' => 'check-badge', 'route' => 'asm.approval.index', 'active' => 'asm.approval.*',
              'count' => 'approvals', 'countLabel' => 'menunggu'],
-            ['key' => 'submissions', 'label' => 'Pengajuan', 'icon' => 'paper-airplane', 'route' => 'asm.submissions.index', 'active' => 'asm.submissions.*'],
+            ['key' => 'submissions', 'label' => 'Pengajuan', 'icon' => 'paper-airplane', 'route' => 'asm.pengajuan.index', 'active' => 'asm.pengajuan.*'],
         ]],
         ['label' => 'Lainnya', 'sheet' => true, 'items' => [
             ['key' => 'absensi', 'label' => 'Absensi', 'icon' => 'calendar-days', 'route' => 'asm.absensi.index', 'active' => 'asm.absensi.*'],
