@@ -178,12 +178,14 @@ Route::prefix('asm')
         Route::get('/absensi', [AsmAttendanceController::class, 'index'])->name('absensi.index');
         Route::post('/absensi/masuk', [AsmAttendanceController::class, 'checkIn'])->name('absensi.masuk');
         Route::post('/absensi/pulang', [AsmAttendanceController::class, 'checkOut'])->name('absensi.pulang');
-        Route::get('/absensi/{attendance}', [AsmAttendanceController::class, 'show'])->name('absensi.show');
 
-        // Rekap Absensi Sales: rekap bulanan kehadiran Sales.
+        // Rekap Absensi Sales: rekap bulanan kehadiran Sales (harus sebelum absensi/{attendance}).
         Route::get('/absensi/rekap', [AsmAttendanceRecapController::class, 'index'])->name('absensi.rekap.index');
         Route::get('/absensi/rekap/export', [AsmAttendanceRecapController::class, 'export'])->name('absensi.rekap.export');
         Route::get('/absensi/rekap/{sales}', [AsmAttendanceRecapController::class, 'show'])->whereNumber('sales')->name('absensi.rekap.show');
+
+        // Detail absensi individual
+        Route::get('/absensi/{attendance}', [AsmAttendanceController::class, 'show'])->name('absensi.show');
 
         // Akun Sales: ajukan & pantau sales milik ASM ({salesAccount} milik ASM lain -> 404,
         // lihat Route::bind di AppServiceProvider). Ubah hanya untuk akun ditolak (revisi).

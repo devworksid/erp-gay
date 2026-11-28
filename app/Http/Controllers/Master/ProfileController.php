@@ -72,13 +72,18 @@ class ProfileController extends Controller
     }
 
     /**
-     * Update pengaturan absensi (jam masuk dan toleransi).
+     * Update pengaturan absensi (jam masuk, toleransi, dan hari kerja).
      */
     public function updateAttendanceSettings(UpdateAttendanceSettingsRequest $request, SettingService $settings): RedirectResponse
     {
+        $workDays = $request->validated('work_days');
+        // Simpan sebagai comma-separated string, diurutkan
+        sort($workDays);
+
         $settings->setMany([
             'attendance_start_time' => $request->validated('attendance_start_time'),
             'attendance_late_tolerance' => (string) $request->validated('attendance_late_tolerance'),
+            'attendance_work_days' => implode(',', $workDays),
         ]);
 
         return redirect()->route('master.profile.edit')->with('success', 'Pengaturan absensi berhasil diperbarui.');

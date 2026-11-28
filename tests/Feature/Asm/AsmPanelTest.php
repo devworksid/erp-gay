@@ -132,15 +132,16 @@ class AsmPanelTest extends TestCase
         $menu = PanelMenu::for('asm');
         // Halaman yang sudah ada: Dashboard, Akun Sales, Rotasi Area Sales, Mapping Task, Jadwal Area,
         // Kunjungan, Riwayat Tugas, Tagging Map, Order, Rekap Order, Kasir, Konsinyasi, Report Konsinyasi,
-        // Approval (Profil Saya hanya di sheet).
+        // Approval, Absensi (Profil Saya hanya di sheet).
         $this->assertSame([
             ['Dashboard'],
             ['Akun Sales', 'Rotasi Area Sales', 'Mapping Task', 'Jadwal Area'],
             ['Kunjungan', 'Riwayat Tugas', 'Tagging Map'],
             ['Order', 'Rekap Order', 'Kasir', 'Konsinyasi', 'Report Konsinyasi'],
             ['Approval'],
+            ['Absensi'],
         ], array_map(fn ($g) => array_column($g['items'], 'label'), $menu->groups()));
-        $this->assertSame([null, 'Penugasan', 'Kunjungan', 'Transaksi', 'Persetujuan'], array_column($menu->groups(), 'label'));
+        $this->assertSame([null, 'Penugasan', 'Kunjungan', 'Transaksi', 'Persetujuan', 'Lainnya'], array_column($menu->groups(), 'label'));
         $this->assertSame('asm.profile.edit', $menu->profileItem()['route']);
         // Bottom nav tetap: Beranda, Kunjungan, Task, Jadwal (+ Lainnya); tidak diulang di sheet.
         $this->assertSame(['Beranda', 'Kunjungan', 'Task', 'Jadwal'], array_column($menu->bottomItems(), 'label'));
@@ -150,6 +151,7 @@ class AsmPanelTest extends TestCase
             'Kunjungan' => ['Riwayat Tugas', 'Tagging Map'],
             'Transaksi' => ['Order', 'Rekap Order', 'Kasir', 'Konsinyasi', 'Report Konsinyasi'],
             'Persetujuan' => ['Approval'],
+            'Lainnya' => ['Absensi'],
         ], collect($menu->sheetGroups())->mapWithKeys(fn ($g) => [$g['label'] => array_column($g['items'], 'label')])->all());
 
         $html = $this->page(route('asm.dashboard'))->getContent();
@@ -215,7 +217,7 @@ class AsmPanelTest extends TestCase
             'Kunjungan' => ['Riwayat Tugas', 'Tagging Map'],
             'Transaksi' => ['Order', 'Rekap Order', 'Kasir', 'Konsinyasi', 'Report Konsinyasi'],
             'Persetujuan' => ['Approval'],
-            'Lainnya' => ['Komunikasi'],
+            'Lainnya' => ['Absensi', 'Komunikasi'],
         ], collect($menu->sheetGroups())->mapWithKeys(fn ($g) => [$g['label'] => array_column($g['items'], 'label')])->all());
 
         $html = $this->page(route('asm.dashboard'))->getContent();

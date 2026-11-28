@@ -227,10 +227,10 @@ class AttendanceController extends Controller
 
             // Tentukan status untuk filter
             $filterStatus = match (true) {
-                $status->value === 'Hadir' && $attendance?->check_in_status === 'tepat_waktu' => 'tepat_waktu',
-                $status->value === 'Terlambat' => 'terlambat',
+                $status->value === 'hadir' && $attendance?->check_in_status === 'tepat_waktu' => 'tepat_waktu',
+                $status->value === 'terlambat' => 'terlambat',
                 $attendance?->check_in_at !== null && $attendance?->check_out_at === null => 'belum_pulang',
-                $status->value === 'BelumAbsen' => 'belum_absen',
+                $status->value === 'belum_absen' => 'belum_absen',
                 default => null,
             };
 

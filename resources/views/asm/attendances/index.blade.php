@@ -297,6 +297,14 @@
                     </div>
                 </section>
 
+                {{-- Header untuk bagian Absensi Sales --}}
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">Absensi Sales</h2>
+                    <a href="{{ route('asm.absensi.rekap.index') }}" class="inline-flex h-11 w-full items-center justify-center whitespace-nowrap rounded-lg border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-900 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 sm:w-auto dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 dark:focus-visible:ring-blue-500 dark:focus-visible:ring-offset-slate-900">
+                        Rekap Bulanan
+                    </a>
+                </div>
+
                 {{-- Filter --}}
                 <section class="{{ $card }} p-5">
                     <form method="get" action="{{ route('asm.absensi.index') }}" class="space-y-4" x-data="{ autoSubmit(el) { el.form.submit(); } }">
