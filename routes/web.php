@@ -178,8 +178,16 @@ Route::prefix('asm')
         Route::get('/pengajuan', [App\Http\Controllers\Asm\LeaveRequestController::class, 'index'])->name('pengajuan.index');
         Route::get('/pengajuan/create', [App\Http\Controllers\Asm\LeaveRequestController::class, 'create'])->name('pengajuan.create');
         Route::post('/pengajuan', [App\Http\Controllers\Asm\LeaveRequestController::class, 'store'])->name('pengajuan.store');
-        Route::get('/pengajuan/{leave}', [App\Http\Controllers\Asm\LeaveRequestController::class, 'show'])->name('pengajuan.show');
-        Route::post('/pengajuan/{leave}/batal', [App\Http\Controllers\Asm\LeaveRequestController::class, 'cancel'])->name('pengajuan.cancel');
+
+        // Pengajuan perubahan data outlet (harus sebelum {leave} agar tidak tertangkap)
+        Route::get('/pengajuan/outlet/create', [App\Http\Controllers\Asm\OutletChangeRequestController::class, 'create'])->name('pengajuan.outlet.create');
+        Route::post('/pengajuan/outlet', [App\Http\Controllers\Asm\OutletChangeRequestController::class, 'store'])->name('pengajuan.outlet.store');
+        Route::get('/pengajuan/outlet/{changeRequest}', [App\Http\Controllers\Asm\OutletChangeRequestController::class, 'show'])->whereNumber('changeRequest')->name('pengajuan.outlet.show');
+        Route::post('/pengajuan/outlet/{changeRequest}/batal', [App\Http\Controllers\Asm\OutletChangeRequestController::class, 'cancel'])->whereNumber('changeRequest')->name('pengajuan.outlet.cancel');
+
+        // Detail dan batalkan pengajuan cuti/sakit/izin (whereNumber agar tidak bentrok)
+        Route::get('/pengajuan/{leave}', [App\Http\Controllers\Asm\LeaveRequestController::class, 'show'])->whereNumber('leave')->name('pengajuan.show');
+        Route::post('/pengajuan/{leave}/batal', [App\Http\Controllers\Asm\LeaveRequestController::class, 'cancel'])->whereNumber('leave')->name('pengajuan.cancel');
 
         // Persetujuan pengajuan cuti/sakit/izin Sales (hanya Sales di area ASM)
         Route::get('/pengajuan-sales/{leave}', [App\Http\Controllers\Asm\SalesLeaveApprovalController::class, 'show'])->whereNumber('leave')->name('pengajuan-sales.show');
@@ -361,6 +369,9 @@ Route::middleware('auth')->group(function () {
     // Private files (lampiran cuti, dll) - hanya user yang login
     Route::get('/private-files', [App\Http\Controllers\PrivateFileController::class, 'show'])->name('private.files.show');
     
+    // Foto baru pengajuan perubahan outlet (disk privat): master & pengaju; lainnya -> 403.
+    Route::get('/outlet-change-requests/{changeRequest}/photo', [App\Http\Controllers\OutletChangePhotoController::class, 'show'])
+        ->whereNumber('changeRequest')->name('outlet-change-requests.photo');
     Route::get('/visits/photos/{photo}', [VisitPhotoController::class, 'photo'])->whereNumber('photo')->name('visits.photos.show');
     Route::get('/visits/{visit}/check-in-photo', [VisitPhotoController::class, 'checkIn'])->whereNumber('visit')->name('visits.check-in-photo');
     // Bukti pembayaran konsinyasi (disk privat): pencatat, ASM area pembayaran, master; lainnya -> 403.

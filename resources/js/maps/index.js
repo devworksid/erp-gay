@@ -5,9 +5,11 @@
 import taggingMap from './outlet-map';
 import locationPicker from './location-picker';
 import scheduleMap from './schedule-map';
+import changeMap from './change-map';
 
 export function registerMaps(Alpine) {
     Alpine.data('taggingMap', taggingMap);
     Alpine.data('locationPicker', locationPicker);
     Alpine.data('scheduleMap', scheduleMap);
+    Alpine.data('changeMap', changeMap);
 }
