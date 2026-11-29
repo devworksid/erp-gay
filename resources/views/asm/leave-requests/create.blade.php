@@ -15,7 +15,64 @@
     <x-page-header label="PENGAJUAN" title="Buat Pengajuan" subtitle="Ajukan cuti, sakit, atau izin kepada Master." />
 
     <x-page-overlap class="space-y-4">
-        <section class="{{ $card }}" x-data="leaveForm()">
+        <section class="{{ $card }}" x-data="{
+            type: '{{ old('type', '') }}',
+            startDate: '{{ old('start_date', '') }}',
+            endDate: '{{ old('end_date', '') }}',
+            submitting: false,
+            workDays: 0,
+            workDaysConfig: @json(config('attendance.work_days')),
+            
+            get minDate() {
+                if (this.type === 'sakit') {
+                    return '{{ $minSickDate }}';
+                }
+                return '{{ $today }}';
+            },
+            
+            init() {
+                this.$watch('type', () => {
+                    this.updateMinDate();
+                    this.calculateWorkDays();
+                });
+                this.$watch('startDate', () => this.calculateWorkDays());
+                this.$watch('endDate', () => this.calculateWorkDays());
+                
+                this.calculateWorkDays();
+            },
+            
+            updateMinDate() {
+                const startInput = document.getElementById('start_date');
+                if (startInput) {
+                    startInput.setAttribute('min', this.minDate);
+                }
+            },
+            
+            calculateWorkDays() {
+                if (!this.startDate || !this.endDate) {
+                    this.workDays = 0;
+                    return;
+                }
+                
+                const start = new Date(this.startDate);
+                const end = new Date(this.endDate);
+                
+                if (start > end) {
+                    this.workDays = 0;
+                    return;
+                }
+                
+                let count = 0;
+                for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+                    const dayOfWeek = d.getDay() === 0 ? 7 : d.getDay();
+                    if (this.workDaysConfig.includes(dayOfWeek)) {
+                        count++;
+                    }
+                }
+                
+                this.workDays = count;
+            }
+        }">
             <div class="border-b border-slate-200 px-5 py-4 dark:border-slate-800">
                 <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">Form Pengajuan</h2>
             </div>
@@ -122,69 +179,4 @@
             </form>
         </section>
     </x-page-overlap>
-
-    @push('scripts')
-    <script>
-        function leaveForm() {
-            return {
-                type: '{{ old('type', '') }}',
-                startDate: '{{ old('start_date', '') }}',
-                endDate: '{{ old('end_date', '') }}',
-                submitting: false,
-                workDays: 0,
-                workDaysConfig: @json(config('attendance.work_days')),
-                
-                get minDate() {
-                    if (this.type === 'sakit') {
-                        return '{{ $minSickDate }}';
-                    }
-                    return '{{ $today }}';
-                },
-                
-                init() {
-                    this.$watch('type', () => {
-                        this.updateMinDate();
-                        this.calculateWorkDays();
-                    });
-                    this.$watch('startDate', () => this.calculateWorkDays());
-                    this.$watch('endDate', () => this.calculateWorkDays());
-                    
-                    this.calculateWorkDays();
-                },
-                
-                updateMinDate() {
-                    const startInput = document.getElementById('start_date');
-                    if (startInput) {
-                        startInput.setAttribute('min', this.minDate);
-                    }
-                },
-                
-                calculateWorkDays() {
-                    if (!this.startDate || !this.endDate) {
-                        this.workDays = 0;
-                        return;
-                    }
-                    
-                    const start = new Date(this.startDate);
-                    const end = new Date(this.endDate);
-                    
-                    if (start > end) {
-                        this.workDays = 0;
-                        return;
-                    }
-                    
-                    let count = 0;
-                    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-                        const dayOfWeek = d.getDay() === 0 ? 7 : d.getDay(); // Convert Sunday from 0 to 7
-                        if (this.workDaysConfig.includes(dayOfWeek)) {
-                            count++;
-                        }
-                    }
-                    
-                    this.workDays = count;
-                }
-            };
-        }
-    </script>
-    @endpush
 </x-asm-layout>
