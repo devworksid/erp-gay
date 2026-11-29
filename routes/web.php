@@ -181,6 +181,11 @@ Route::prefix('asm')
         Route::get('/pengajuan/{leave}', [App\Http\Controllers\Asm\LeaveRequestController::class, 'show'])->name('pengajuan.show');
         Route::post('/pengajuan/{leave}/batal', [App\Http\Controllers\Asm\LeaveRequestController::class, 'cancel'])->name('pengajuan.cancel');
 
+        // Persetujuan pengajuan cuti/sakit/izin Sales (hanya Sales di area ASM)
+        Route::get('/pengajuan-sales/{leave}', [App\Http\Controllers\Asm\SalesLeaveApprovalController::class, 'show'])->whereNumber('leave')->name('pengajuan-sales.show');
+        Route::post('/pengajuan-sales/{leave}/setujui', [App\Http\Controllers\Asm\SalesLeaveApprovalController::class, 'approve'])->whereNumber('leave')->name('pengajuan-sales.approve');
+        Route::post('/pengajuan-sales/{leave}/tolak', [App\Http\Controllers\Asm\SalesLeaveApprovalController::class, 'reject'])->whereNumber('leave')->name('pengajuan-sales.reject');
+
         // Absensi: ASM absen masuk/pulang + pantau absensi Sales di area.
         Route::get('/absensi', [AsmAttendanceController::class, 'index'])->name('absensi.index');
         Route::post('/absensi/masuk', [AsmAttendanceController::class, 'checkIn'])->name('absensi.masuk');

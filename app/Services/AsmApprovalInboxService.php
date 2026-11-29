@@ -4,8 +4,10 @@ namespace App\Services;
 
 use App\Enums\ConsignmentDocumentType;
 use App\Enums\ConsignmentStatus;
+use App\Enums\LeaveStatus;
 use App\Enums\OrderStatus;
 use App\Models\ConsignmentDocument;
+use App\Models\LeaveRequest;
 use App\Models\Order;
 use App\Models\User;
 use App\Support\AsmScope;
@@ -21,6 +23,7 @@ use Illuminate\Support\Facades\Cache;
  * Jenis yang ditampilkan:
  *   - 'order'  : Order Sales menunggu verifikasi → asm.order-recap.show
  *   - 'lapor'  : Dokumen Lapor Sales menunggu validasi → asm.report-konsinyasi.show
+ *   - 'sales_leave' : Pengajuan Cuti/Sakit/Izin Sales → asm.pengajuan-sales.show
  *
  * Jenis yang BELUM ditampilkan (halaman detail ASM belum ada):
  *   - 'titip'  : Dokumen Titip Sales (ConsignmentDocument type=titip)
@@ -37,10 +40,13 @@ class AsmApprovalInboxService
 
     public const TYPE_LAPOR = 'lapor';
 
+    public const TYPE_SALES_LEAVE = 'sales_leave';
+
     /** Label per jenis (urut tampil). */
     public const TYPE_LABELS = [
         self::TYPE_ORDER => 'Order Sales',
         self::TYPE_LAPOR => 'Laporan Konsinyasi',
+        self::TYPE_SALES_LEAVE => 'Cuti/Sakit/Izin Sales',
     ];
 
     /** Cache key prefix untuk hitungan per ASM. */
@@ -79,7 +85,7 @@ class AsmApprovalInboxService
             return 0;
         }
 
-        return $this->pendingOrderCount($areaIds) + $this->pendingLaporCount($areaIds);
+        return $this->pendingOrderCount($areaIds) + $this->pendingLaporCount($areaIds) + $this->pendingSalesLeaveCount($scope->salesIds());
     }
 
     // -------------------------------------------------------------------------
@@ -161,9 +167,13 @@ class AsmApprovalInboxService
             return array_fill_keys(array_keys(self::TYPE_LABELS), 0);
         }
 
+        $scope = AsmScope::for(\request()->user());
+        $salesIds = $scope->salesIds();
+
         return [
             self::TYPE_ORDER => $this->pendingOrderCount($areaIds),
             self::TYPE_LAPOR => $this->pendingLaporCount($areaIds),
+            self::TYPE_SALES_LEAVE => $this->pendingSalesLeaveCount($salesIds),
         ];
     }
 
@@ -180,9 +190,13 @@ class AsmApprovalInboxService
      */
     private function fetchItems(string $type, array $areaIds, array $filters): Collection
     {
+        $scope = AsmScope::for(\request()->user());
+        $salesIds = $scope->salesIds();
+
         return match ($type) {
             self::TYPE_ORDER => $this->fetchOrders($areaIds, $filters),
             self::TYPE_LAPOR => $this->fetchLapor($areaIds, $filters),
+            self::TYPE_SALES_LEAVE => $this->fetchSalesLeave($salesIds, $filters),
             default => collect(),
         };
     }
@@ -280,6 +294,69 @@ class AsmApprovalInboxService
         ]);
     }
 
+    /**
+     * Pengajuan Cuti/Sakit/Izin Sales menunggu persetujuan.
+     *
+     * @param  list<int>  $salesIds
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function fetchSalesLeave(array $salesIds, array $filters): Collection
+    {
+        if ($salesIds === []) {
+            return collect();
+        }
+
+        $query = LeaveRequest::query()
+            ->whereIn('user_id', $salesIds)
+            ->where('status', LeaveStatus::Pending)
+            ->with('user:id,name,area_id', 'user.area:id,name')
+            ->orderBy('created_at')
+            ->orderBy('id');
+
+        if ($filters['sales'] > 0) {
+            $query->where('user_id', $filters['sales']);
+        }
+
+        if ($filters['dari'] !== null) {
+            $query->where('start_date', '>=', $filters['dari']);
+        }
+
+        if ($filters['sampai'] !== null) {
+            $query->where('start_date', '<=', $filters['sampai']);
+        }
+
+        if ($filters['q'] !== '') {
+            $query->where(fn ($q) => $q
+                ->where('reason', 'like', '%'.$filters['q'].'%')
+                ->orWhere('type', 'like', '%'.$filters['q'].'%')
+                ->orWhereHas('user', fn ($u) => $u->where('name', 'like', '%'.$filters['q'].'%')));
+        }
+
+        return $query->get()->map(function (LeaveRequest $leave) {
+            // Hitung jumlah hari kerja
+            $period = \Carbon\CarbonPeriod::create($leave->start_date->toDateString(), $leave->end_date->toDateString());
+            $workDays = 0;
+            foreach ($period as $date) {
+                if (\App\Services\AttendanceStatusService::isWorkDay($date->toDateString())) {
+                    $workDays++;
+                }
+            }
+
+            return [
+                'id' => $leave->id,
+                'type' => self::TYPE_SALES_LEAVE,
+                'type_label' => self::TYPE_LABELS[self::TYPE_SALES_LEAVE],
+                'number' => $leave->type->label().' · '.$leave->user?->name,
+                'submitter' => $leave->user?->name ?? '-',
+                'outlet' => $leave->user?->area?->name ?? '-',
+                'outlet_code' => '',
+                'submitted_at' => CarbonImmutable::parse($leave->created_at)->setTimezone('Asia/Jakarta'),
+                'value' => $workDays,
+                'detail_url' => route('asm.pengajuan-sales.show', ['leave' => $leave->id, 'from' => 'approval']),
+            ];
+        });
+    }
+
     // -------------------------------------------------------------------------
     // HITUNGAN PRIVAT
     // -------------------------------------------------------------------------
@@ -302,6 +379,19 @@ class AsmApprovalInboxService
             ->forArea($areaIds)
             ->where('status', ConsignmentStatus::MenungguValidasi)
             ->whereHas('creator', fn ($q) => $q->where('role', User::ROLE_SALES))
+            ->count();
+    }
+
+    /** @param  list<int>  $salesIds */
+    private function pendingSalesLeaveCount(array $salesIds): int
+    {
+        if ($salesIds === []) {
+            return 0;
+        }
+
+        return LeaveRequest::query()
+            ->whereIn('user_id', $salesIds)
+            ->where('status', LeaveStatus::Pending)
             ->count();
     }
 
